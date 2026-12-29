@@ -230,7 +230,8 @@ export class PolyPlayer {
       const v = strike(this.kind, p.midi, vv, this.k * 31 + 7, p.roll), [r] = cal(this.kind, p.midi, vv); if (this.kind === 'timpani' || this.kind === 'piano' || p.roll) for (const q of this.vs) if (q.midi === p.midi) q.v.release(this.kind === 'piano' ? .15 : this.kind === 'timpani' ? 1.1 : 1.6); this.vs.push({ v, at, g: gainDb(this.I, vv) / (r + 1e-5) * (p.roll ? .62 : 1) * 10 ** ((p.n.gd || 0) / 20), midi: p.midi, e: this.kind === 'harp' || /cym|tam|bell|glock|tri|crot|anvil|vibra/.test(this.kind) ? p.e + 1.2 : p.e + (this.kind === 'timpani' ? .25 : 0) }); }
     const t1 = (s0 + n) / SR; if (!this.tmp || this.tmp.length < n) this.tmp = new Float64Array(n); const x = this.tmp;
     for (const q of this.vs) { if (!q.off && q.e < t1) { q.off = true; const k = clamp(Math.round(q.e * SR) - s0, q.at, n); x.fill(0, 0, n); q.v.run(x, q.at, k - q.at); q.v.release(); q.v.run(x, k, n - k); } else { x.fill(0, 0, n); q.v.run(x, q.at, n - q.at); } for (let i = q.at; i < n; i++) o[i] += x[i] * q.g; q.at = 0; }
-    this.vs = this.vs.filter(q => !q.v.dead); if (this.vs.length > 90) this.vs.splice(0, this.vs.length - 90); return this.vs.length > 0;
+    const any = this.vs.length > 0;   // 要在清掉响完的声音之前看：很短的一下可能在这一段里就响完了，也得算有声音
+    this.vs = this.vs.filter(q => !q.v.dead); if (this.vs.length > 90) this.vs.splice(0, this.vs.length - 90); return any;
   }
 }
 const interp = (c, t) => { let i = 0; while (i + 1 < c.length && c[i + 1][0] <= t) i++; const a = c[i], b = c[i + 1]; return b && b[0] > a[0] ? a[1] + (b[1] - a[1]) * clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : a[1]; };

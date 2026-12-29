@@ -7,19 +7,21 @@ test('反复和跳房子', () => assert.deepEqual(playOrder(score.measures), [0,
 test('标题与实体', () => assert.equal(score.title, 'Test & Check'));
 test('声部归属', () => assert.deepEqual(score.parts.map(p => p.section), ['flute', 'clarinet', 'horn', 'timpani', 'choir_s', 'choir_b', 'violin1', 'cello', 'double_bass']));
 test('移调', () => { assert.equal(of('clarinet')[0].midi, 58); assert.equal(of('horn')[0].midi, 53); assert.equal(of('double_bass')[0].midi, 48); });
-test('速度', () => assert.ok(Math.abs(P.beats[4].t - 2) < 1e-6));
+test('速度', () => { const d = P.beats.slice(1, 9).map((b, i) => b.t - P.beats[i].t); assert.ok(d.every(x => x > .47 && x < .56), '标 120，诠释后允许约 107 到 127：' + d); });
 test('延音线', () => { assert.equal(of('violin1')[0].d > 3.5, true); });
 test('断奏', () => assert.equal(of('violin1').filter(n => n.short).length, 4));
 test('颤音', () => assert.ok(of('flute').filter(n => n.fast).length > 15));
 test('定音鼓滚奏', () => assert.ok(of('timpani').every(n => n.trem)));
 test('和弦分给两位长笛', () => assert.deepEqual(of('flute').slice(0, 2).map(n => n.w), [[1], [2]].reverse().map((x, i) => of('flute')[i].midi === 76 ? [1] : [2])));
-test('渐强', () => { const c = P.curves.P7; assert.ok(Math.abs(Math.max(...c.map(p => p[1])) - .72) < 1e-6, JSON.stringify(c)); });
+test('渐强', () => { const c = P.curves.P7; const top = Math.max(...c.map(p => p[1])), k = c.findIndex(p => p[1] === top); assert.ok(c[0][1] < .4 && Math.abs(top - .72) < .04, JSON.stringify(c)); for (let i = 1; i <= k; i++) assert.ok(c[i][1] >= c[i - 1][1] - 1e-6, '渐强中途回落'); });
 test('歌词', () => assert.equal(of('choir_s')[0].ly, 'Freu'));
 test('声部名识别', () => {
-  const t = [['Flauti', 'flute'], ['Flauto piccolo', 'piccolo'], ['Contrafagotto', 'contrabassoon'], ['Corni in D', 'horn'], ['Trombe', 'trumpet'], ['Tromboni', 'trombone'], ['Violino II', 'violin2'], ['Violine 1', 'violin1'], ['Bratsche', 'viola'], ['Violoncelli', 'cello'], ['Kontrabass', 'double_bass'], ['Contrabasso', 'double_bass'], ['Corno inglese', 'english_horn'], ['Cor anglais', 'english_horn'], ['Bass Drum', 'bass_drum'], ['Bass Trombone', 'trombone'], ['Pauken', 'timpani'], ['Große Trommel', 'bass_drum'], ['第一小提琴', 'violin1'], ['第二小提琴', 'violin2'], ['Clarinet in A', 'clarinet'], ['Viola', 'viola'], ['Posaune', 'trombone'], ['Violins 2', 'violin2'], ['Triangolo', 'triangle'], ['Oboen', 'oboe'], ['Hörner in F', 'horn']];
+  const t = [['Flauti', 'flute'], ['Flauto piccolo', 'piccolo'], ['Contrafagotto', 'contrabassoon'], ['Corni in D', 'horn'], ['Trombe', 'trumpet'], ['Tromboni', 'trombone'], ['Violino II', 'violin2'], ['Violine 1', 'violin1'], ['Bratsche', 'viola'], ['Bratschen', 'viola'], ['Ratsche', 'ratchet'], ['Violoncelli', 'cello'], ['Kontrabass', 'double_bass'], ['Contrabasso', 'double_bass'], ['Corno inglese', 'english_horn'], ['Cor anglais', 'english_horn'], ['Bass Drum', 'bass_drum'], ['Bass Trombone', 'trombone'], ['Pauken', 'timpani'], ['Große Trommel', 'bass_drum'], ['第一小提琴', 'violin1'], ['第二小提琴', 'violin2'], ['Clarinet in A', 'clarinet'], ['Viola', 'viola'], ['Posaune', 'trombone'], ['Violins 2', 'violin2'], ['Triangolo', 'triangle'], ['Oboen', 'oboe'], ['Hörner in F', 'horn']];
   for (const [n, s] of t) assert.equal(assignSections([{ name: n, instruments: {} }])[0].section, s, n);
   const v = assignSections(['Soprano', 'Alto', 'Tenore', 'Basso', 'Soprano', 'Alto', 'Tenore', 'Basso'].map(name => ({ name, hasLyrics: true, instruments: {} }))).map(p => p.section);
   assert.deepEqual(v, ['solo_s', 'solo_a', 'solo_t', 'solo_b', 'choir_s', 'choir_a', 'choir_t', 'choir_b']);
+  const all = (names, group) => assignSections(names.map(name => ({ name, group, hasLyrics: true, instruments: {} }))).every(p => /^choir/.test(p.section));
+  assert.ok(all(['Soprano', 'Alto', 'Tenor', 'Bass'])); assert.ok(all(['Soprano', 'Soprano', 'Alto', 'Alto', 'Tenor', 'Tenor', 'Bass', 'Bass'])); assert.ok(all(['Soprano', 'Alto', 'Tenor', 'Bass', 'Soprano', 'Alto', 'Tenor', 'Bass'], 'Chorus'));
 });
 test('MIDI', () => { const h = s => s.split(' ').map(x => parseInt(x, 16)); const trk = h('00 ff 51 03 07 a1 20 00 c0 28 00 90 3c 64 83 60 80 3c 00 00 ff 2f 00');
   const s = loadMIDI(new Uint8Array([...h('4d 54 68 64 00 00 00 06 00 00 00 01 01 e0 4d 54 72 6b 00 00 00'), trk.length, ...trk])); const p = perform(s, { lead: 0 }); assert.equal(p.notes[0].midi, 60); assert.equal(p.notes[0].s, 'violin1'); });

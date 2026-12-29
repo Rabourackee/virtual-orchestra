@@ -74,7 +74,7 @@ const RULES = [
   ['cowbell', /cow ?-?bell|herdengl|kuhgl|cencerro|牛铃/],
   ['anvil', /anvil|amboss|incudine|enclume|brake drum|铁砧/],
   ['whip', /whip|slap ?stick|peitsche|frusta|fouet|holzklapper|鞭/],
-  ['ratchet', /ratchet|rassel\b|ratsche|raganella|crécelle|棘轮/],
+  ['ratchet', /ratchet|rassel\b|\bratsche|raganella|crécelle|棘轮/],
   ['castanets', /castan|castag|kastagn|nacchere|响板/],
   ['woodblock', /wood ?-?block|holzblock|temple ?-?bl|clave[s]?\b|bloc(k)? (de )?bois|legno$|木鱼|梆/],
   ['maracas', /marac|shaker|cabasa|guiro|沙锤/],
@@ -156,13 +156,16 @@ export function assignSections(parts) {
     else if (p.hasLyrics && (!matchSection(n) || /^(voice|vocal|canto|gesang|chant|人声)/.test(n))) { p._v = 's'; voices.push(p); }
   }
   const seen = {}, kinds = new Set(voices.map(p => p._v)).size;
+  // 同一组名字原样出现两遍（女高、女低、男高、男低，再来一遍），又都没写明：前一组是独唱，后一组是合唱
+  const tag = p => ((p.name || '') + ' ' + (p.group || '')).toLowerCase(), half = voices.length / 2;
+  const twice = kinds >= 3 && half === kinds && voices.every((p, i) => !SOLO.test(tag(p)) && !CHOIR.test(tag(p)) && (i < half || tag(p) === tag(voices[i - half])));
   for (const p of voices) {
     const all = ((p.name || '') + ' ' + (p.group || '')).toLowerCase();
     const same = voices.filter(q => q._v === p._v).length;
     seen[p._v] = (seen[p._v] || 0) + 1;
     // 没写明独唱还是合唱：四部齐全或同声部又分一二，就是合唱；只有一两个人声，就是独唱（咏叹调、二重唱）
     const named = voices.some(q => SOLO.test(((q.name || '') + ' ' + (q.group || '')).toLowerCase()));
-    const solo = SOLO.test(all) ? true : CHOIR.test(all) || p._v === 'mixed' ? false : named ? kinds < 3 && voices.length < 4 : !(kinds >= 3 || (same > 1 && voices.length > 2));
+    const solo = twice ? voices.indexOf(p) < half : SOLO.test(all) ? true : CHOIR.test(all) || p._v === 'mixed' ? false : named ? kinds < 3 && voices.length < 4 : !(kinds >= 3 || (same > 1 && voices.length > 2));
     if (p._v === 'mixed') p.section = 'choir_mixed';
     else p.section = (solo ? 'solo_' : 'choir_') + p._v;
     delete p._v;
