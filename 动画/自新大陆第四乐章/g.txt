@@ -1,0 +1,8 @@
+GUARD before: RAM free 15.9, commit free 19.2, VRAM free 11.0 GB, GPU 48 C
+网页 THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.
+显卡 ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0) Direct3D11 vs_5_0 ps_5_0, D3D11) | 人数 91 | 镜头 174
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+图 9
+GUARD ok after 31 s; worst: RAM free 14.5, commit free 16.6, VRAM free 10.1 GB, GPU 49 C, CPU 29%, cooling pauses 0

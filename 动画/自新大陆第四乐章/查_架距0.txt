@@ -1,0 +1,11 @@
+谱架 119 个
+测点 15112031
+碰 弓 violin214 15点 最深-0.6厘米 @16.1
+碰 弓 violin17 1点 最深-0.5厘米 @404.9
+碰 弓 violin111 1点 最深-0.5厘米 @239.3
+碰 弓 violin19 1点 最深-0.4厘米 @404.9
+碰 右前臂 cello2 1点 最深-0.3厘米 @574.1
+碰 弓 viola5 1点 最深-0.3厘米 @640.7
+碰 弓 viola1 1点 最深-0.2厘米 @100.7
+碰 弓 violin27 1点 最深-0.1厘米 @239.3
+GUARD ok after 28 s; worst: RAM free 14.6, commit free 17.2, VRAM free 10.6 GB, GPU 49 C, CPU 28%, cooling pauses 0

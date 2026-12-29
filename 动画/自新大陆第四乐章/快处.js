@@ -1,0 +1,3 @@
+(async()=>{const {S}=R,FP=60,o=[];const W=[[5,9],[43,47],[56.6,61],[75,79],[256,260],[343,346],[355,360],[519,522],[549,552]];
+for(const p of S.players){if(!p.mo||p.no>2||p.section==='conductor')continue;for(const[a,z]of W){let pv=null;for(let k=0;k<=(z-a)*FP;k++){const t=a+k/FP;p.update(t,k?1/FP:1,S.world(t));for(const j of ['hand_l','hand_r']){const c=p.body.P[j].clone();if(pv?.[j]&&k>5){const v=c.distanceTo(pv[j])*FP;if(v>1.4)o.push([v,p.section+p.no+' '+j+' '+t.toFixed(2)+' 准备'+(p.s.rd||0).toFixed(2)])}(pv??={})[j]=c}}}}
+const m={};for(const[v,s]of o){const k=s.split(' ').slice(0,2).join(' ')+(s.match(/ (\d+)/)[1]>>1);if(!m[k]||m[k][0]<v)m[k]=[v,s]}return Object.values(m).sort((a,b)=>b[0]-a[0]).slice(0,26).map(x=>x[0].toFixed(2)+' '+x[1]).join('\n')})()

@@ -1,0 +1,5 @@
+import { readFileSync } from 'fs'; import { loadMusicXML, playOrder } from '../app/js/score/musicxml.js'; import { perform } from '../app/js/score/performance.js';
+import { readdirSync } from 'fs'; const all = readdirSync('scores', { recursive: true }).filter(x => x.endsWith('.mxl') && (!process.argv[2] || x.includes(process.argv[2])));
+const unk = {}; for (const f of all) { try { const t = performance.now(); const s = await loadMusicXML(readFileSync('scores/' + f)); const P = perform(s); const by = {}; for (const n of P.notes) by[n.s] = (by[n.s] || 0) + 1;
+  for (const w of P.warnings) (unk[w] ??= []).push(f.split(/[\\/]/).pop());
+  console.log(f.split(/[\\/]/).pop(), s.measures.length + '→' + playOrder(s.measures).length + '小节', (P.duration / 60).toFixed(1) + '分', P.notes.length + '音', Math.round(performance.now() - t) + 'ms'); if (process.argv[2]) { console.log(s.parts.map(p => p.name + '=>' + p.section).join(' | ')); console.log(JSON.stringify(by), JSON.stringify(P.seats)); } } catch (e) { console.log('ERR', f, e.stack.slice(0, 300)); } } console.log(unk);

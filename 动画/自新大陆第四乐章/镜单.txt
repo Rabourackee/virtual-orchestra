@@ -1,0 +1,272 @@
+GUARD before: RAM free 16.2, commit free 19.8, VRAM free 11.0 GB, GPU 55 C
+网页 THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.
+显卡 ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0) Direct3D11 vs_5_0 ps_5_0, D3D11) | 人数 91 | 镜头 174
+10 33.0 timpani1 主角出声 37% 切到后 0.28 秒才开始
+11 38.1 长号组 主角出声 35% 切到后 0.28 秒才开始
+127 489.3 horn1 主角出声 60% 切到后 0.79 秒才开始
+1 指挥 离 viola2 0.47
+1 指挥 离 viola2 0.63
+4 指挥 离 violin22 0.41
+4 指挥 离 violin22 0.66
+6 trumpet1 离 clarinet1 0.53
+6 trumpet1 离 clarinet1 0.41
+9 trumpet2 离 clarinet4 0.43
+9 trumpet2 离 clarinet4 0.47
+18 violin13 离 violin11 0.68
+26 第一小提琴组掠过 离 violin12 0.58
+33 clarinet1 离 flute3 0.43
+33 clarinet1 离 flute2 0.56
+33 clarinet1 离 flute3 0.63
+34 clarinet1手 离 flute2 0.71
+34 clarinet1手 离 clarinet2 0.72
+34 clarinet1手 离 flute2 0.73
+36 clarinet1 离 flute2 0.60
+36 clarinet1 离 flute3 0.65
+36 clarinet1 离 flute2 0.42
+38 clarinet1 离 flute3 0.48
+38 clarinet1 离 flute2 0.67
+38 clarinet1 离 flute3 0.57
+39 flute1 离 violin213 0.75
+39 flute1 离 violin214 0.67
+43 第一小提琴组掠过 离 violin12 0.58
+54 第一小提琴组掠过 离 violin12 0.58
+55 bassoon1 离 flute4 0.64
+55 bassoon1 离 flute4 0.66
+63 flute1 离 violin213 0.75
+63 flute1 离 violin214 0.67
+66 指挥 离 violin21 0.60
+66 指挥 离 violin22 0.65
+66 指挥 离 violin22 0.50
+71 flute1 离 violin213 0.75
+71 flute1 离 violin214 0.67
+74 flute1 离 violin213 0.75
+74 flute1 离 violin214 0.67
+75 clarinet1 离 flute3 0.43
+75 clarinet1 离 flute2 0.56
+75 clarinet1 离 flute3 0.63
+77 flute1 离 violin213 0.75
+77 flute1 离 violin214 0.67
+78 clarinet1 离 flute3 0.43
+78 clarinet1 离 flute2 0.56
+78 clarinet1 离 flute3 0.63
+81 第一小提琴组掠过 离 violin12 0.58
+82 trombone1 离 bassoon4 0.56
+82 trombone1 离 bassoon4 0.55
+83 clarinet1 离 flute3 0.43
+83 clarinet1 离 flute2 0.56
+83 clarinet1 离 flute3 0.63
+84 flute1 离 violin213 0.75
+84 flute1 离 violin214 0.67
+94 trombone1 离 bassoon4 0.62
+94 trombone1 离 bassoon4 0.54
+99 clarinet1 离 flute3 0.43
+99 clarinet1 离 flute2 0.56
+99 clarinet1 离 flute3 0.63
+106 bassoon1 离 flute4 0.57
+106 bassoon1 离 flute4 0.56
+111 flute1 离 violin214 0.69
+114 第一小提琴组掠过 离 violin12 0.58
+115 flute1 离 violin213 0.75
+115 flute1 离 violin214 0.67
+119 flute1 离 violin213 0.75
+119 flute1 离 violin214 0.67
+121 bassoon1 离 flute3 0.73
+121 bassoon1 离 flute4 0.55
+121 bassoon1 离 flute4 0.49
+123 bassoon1 离 flute4 0.64
+123 bassoon1 离 flute4 0.66
+132 指挥 离 violin22 0.46
+132 指挥 离 viola1 0.67
+134 第一小提琴组掠过 离 violin12 0.58
+136 trombone1 离 bassoon4 0.56
+136 trombone1 离 bassoon4 0.55
+148 clarinet1 离 flute3 0.43
+148 clarinet1 离 flute2 0.56
+148 clarinet1 离 flute3 0.63
+149 clarinet1 离 flute2 0.64
+149 clarinet1 离 flute3 0.58
+149 clarinet1 离 flute2 0.42
+150 clarinet1 离 flute2 0.64
+150 clarinet1 离 flute3 0.58
+150 clarinet1 离 flute2 0.42
+154 第一小提琴组掠过 离 violin12 0.58
+159 trumpet1 离 clarinet1 0.53
+159 trumpet1 离 clarinet1 0.41
+164 指挥 离 violin22 0.46
+164 指挥 离 violin22 0.64
+166 收音 离 violin23 0.70
+0 -5.1 4.8秒 开场大全景
+1 -0.3 4.9秒 指挥
+2 4.6 3.3秒 cello1
+3 7.9 3.5秒 中提琴组
+4 11.4 3.3秒 指挥
+5 14.8 4.8秒 左侧高处
+6 19.6 3.6秒 trumpet1
+7 23.2 3.1秒 正面全景
+8 26.3 3.4秒 圆号组
+9 29.7 3.4秒 trumpet2
+10 33.0 5.0秒 timpani1
+11 38.1 3.8秒 长号组
+12 41.9 3.7秒 第一小提琴组
+13 45.6 4.1秒 cello1
+14 49.7 3.3秒 第一小提琴组近
+15 53.0 3.3秒 大提琴和低音提琴
+16 56.3 4.9秒 木管组
+17 61.3 4.9秒 viola1手
+18 66.2 3.5秒 violin13
+19 69.7 3.1秒 左侧高处
+20 72.8 2.5秒 第一小提琴组
+21 75.2 2.4秒 violin11手
+22 77.7 2.4秒 第二小提琴组
+23 80.1 2.4秒 violin15
+24 82.5 4.1秒 木管组
+25 86.6 2.4秒 木管组右侧
+26 89.0 2.4秒 第一小提琴组掠过
+27 91.5 4.3秒 violin21手
+28 95.7 3.0秒 正面全景偏右
+29 98.7 4.1秒 violin11
+30 102.8 2.1秒 violin21
+31 104.9 2.9秒 钹
+32 107.9 3.2秒 cello1
+33 111.1 3.9秒 clarinet1
+34 114.9 3.1秒 clarinet1手
+35 118.0 2.6秒 大提琴组
+36 120.7 5.0秒 clarinet1
+37 125.7 2.6秒 cello1
+38 128.3 5.7秒 clarinet1
+39 134.0 3.8秒 flute1
+40 137.7 7.0秒 木管组
+41 144.7 3.4秒 violin11
+42 148.1 4.3秒 第一小提琴组
+43 152.4 4.6秒 第一小提琴组掠过
+44 157.0 2.4秒 正面全景
+45 159.4 4.3秒 violin11
+46 163.7 6.1秒 铜管全体
+47 169.8 3.9秒 左侧高处
+48 173.7 6.6秒 violin21手
+49 180.3 5.2秒 violin11
+50 185.6 4.8秒 右侧高处
+51 190.4 5.9秒 cello1手
+52 196.4 2.5秒 cello1
+53 198.9 4.2秒 violin13
+54 203.1 2.5秒 第一小提琴组掠过
+55 205.7 2.7秒 bassoon1
+56 208.4 3.4秒 viola1
+57 211.7 4.0秒 cello1
+58 215.8 5.4秒 低音提琴组
+59 221.1 3.0秒 oboe1
+60 224.1 2.5秒 圆号组
+61 226.6 2.5秒 horn2
+62 229.1 4.1秒 第一小提琴组
+63 233.3 4.1秒 flute1
+64 237.4 2.5秒 圆号组
+65 239.9 2.7秒 horn1
+66 242.6 4.7秒 指挥
+67 247.3 3.3秒 viola1手
+68 250.6 5.1秒 horn3
+69 255.7 3.3秒 violin15
+70 259.0 5.1秒 大提琴组
+71 264.1 3.4秒 flute1
+72 267.6 2.6秒 木管组
+73 270.2 4.5秒 viola1
+74 274.7 4.2秒 flute1
+75 278.9 2.5秒 clarinet1
+76 281.3 6.2秒 指挥身后
+77 287.5 2.6秒 flute1
+78 290.1 5.2秒 clarinet1
+79 295.3 5.2秒 第二小提琴组
+80 300.5 3.4秒 长号组
+81 303.9 5.2秒 第一小提琴组掠过
+82 309.1 3.4秒 trombone1
+83 312.5 3.4秒 clarinet1
+84 316.0 3.4秒 flute1
+85 319.4 3.4秒 horn1
+86 322.8 5.4秒 大提琴和低音提琴
+87 328.2 3.4秒 第一小提琴组近
+88 331.6 4.7秒 violin21手
+89 336.4 5.1秒 铜管全体
+90 341.5 5.2秒 violin11手
+91 346.6 3.5秒 第二小提琴组
+92 350.2 3.6秒 violin11
+93 353.8 3.7秒 长号组
+94 357.4 1.9秒 trombone1
+95 359.4 3.9秒 timpani1
+96 363.3 4.0秒 大厅远景
+97 367.3 3.0秒 horn1
+98 370.2 4.1秒 viola1
+99 374.3 4.6秒 clarinet1
+100 378.9 3.6秒 第一小提琴组
+101 382.5 3.1秒 violin11
+102 385.5 2.8秒 大提琴和低音提琴
+103 388.3 2.8秒 第一小提琴组近
+104 391.1 4.1秒 低音提琴组
+105 395.2 2.4秒 violin11
+106 397.6 6.6秒 bassoon1
+107 404.2 7.1秒 cello1
+108 411.3 5.5秒 木管组
+109 416.8 2.7秒 oboe1
+110 419.5 5.7秒 cello1
+111 425.2 2.2秒 flute1
+112 427.4 7.1秒 指挥身后
+113 434.5 4.2秒 violin11
+114 438.6 4.7秒 第一小提琴组掠过
+115 443.4 4.8秒 flute1
+116 448.2 2.4秒 cello1
+117 450.6 6.4秒 木管组
+118 457.1 4.5秒 cello1手
+119 461.6 4.9秒 flute1
+120 466.5 4.6秒 大提琴组
+121 471.0 2.5秒 bassoon1
+122 473.5 2.7秒 violin11手
+123 476.3 2.5秒 bassoon1
+124 478.7 2.6秒 木管组
+125 481.3 5.4秒 第一小提琴组
+126 486.8 2.5秒 大厅远景
+127 489.3 3.4秒 horn1
+128 492.7 6.3秒 horn1
+129 499.0 4.5秒 圆号组
+130 503.5 3.9秒 horn2
+131 507.4 3.7秒 大提琴和低音提琴
+132 511.0 4.9秒 指挥
+133 515.9 6.7秒 铜管全体
+134 522.6 3.4秒 第一小提琴组掠过
+135 526.0 5.0秒 第二小提琴组
+136 531.0 1.7秒 trombone1
+137 532.7 3.3秒 长号组
+138 536.0 5.0秒 violin11手
+139 541.0 3.3秒 第一小提琴组
+140 544.3 5.0秒 第二小提琴组
+141 549.3 5.1秒 violin21手
+142 554.4 3.4秒 铜管全体
+143 557.8 2.6秒 第一小提琴组
+144 560.4 2.7秒 cello1
+145 563.2 2.7秒 violin11
+146 565.9 2.8秒 第二小提琴组
+147 568.7 3.8秒 大提琴组
+148 572.5 2.9秒 clarinet1
+149 575.4 6.8秒 clarinet1
+150 582.2 5.4秒 clarinet1
+151 587.6 4.4秒 horn1
+152 592.0 6.2秒 圆号组
+153 598.3 4.9秒 第一小提琴组
+154 603.2 4.8秒 第一小提琴组掠过
+155 608.0 4.3秒 正面全景偏左
+156 612.2 4.3秒 铜管全体
+157 616.5 3.2秒 长号组
+158 619.7 3.2秒 第一小提琴组
+159 622.9 3.4秒 trumpet1
+160 626.3 3.0秒 左侧高处
+161 629.3 4.2秒 大提琴和低音提琴
+162 633.5 6.6秒 木管组右侧
+163 640.0 6.5秒 正面全景偏右
+164 646.6 2.4秒 指挥
+165 649.0 5.6秒 结尾全景
+166 654.6 5.4秒 收音
+167 660.0 4.3秒 观众开始鼓掌
+168 664.3 5.6秒 指挥转身鞠躬
+169 669.9 3.6秒 观众近景
+170 673.5 5.2秒 乐团起立
+171 678.7 5.6秒 指挥再次鞠躬
+172 684.3 3.5秒 台上看全场
+173 687.8 6.9秒 全场鼓掌
+GUARD ok after 15 s; worst: RAM free 15.0, commit free 17.8, VRAM free 10.6 GB, GPU 56 C, CPU 28%, cooling pauses 0

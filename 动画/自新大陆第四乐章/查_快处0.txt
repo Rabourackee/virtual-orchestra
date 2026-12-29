@@ -1,0 +1,27 @@
+3.89 violin22 hand_r 551.27 准备1.00
+3.88 violin21 hand_r 60.68 准备1.00
+3.82 violin21 hand_r 549.58 准备1.00
+3.80 violin21 hand_r 551.25 准备1.00
+3.78 violin12 hand_r 551.25 准备1.00
+3.65 violin11 hand_r 551.27 准备1.00
+3.65 violin12 hand_r 549.58 准备1.00
+3.55 violin22 hand_r 549.58 准备1.00
+3.46 violin11 hand_r 549.58 准备1.00
+3.42 violin22 hand_r 60.68 准备1.00
+2.77 cello2 hand_r 76.62 准备1.00
+2.74 cello1 hand_l 7.33 准备1.00
+2.66 cello2 hand_r 521.58 准备1.00
+2.65 double_bass1 hand_r 6.87 准备1.00
+2.63 violin12 hand_r 76.52 准备1.00
+2.62 double_bass2 hand_r 6.87 准备1.00
+2.61 cello1 hand_r 76.62 准备1.00
+2.48 cello2 hand_r 7.73 准备1.00
+2.48 viola1 hand_r 345.13 准备1.00
+2.45 cello2 hand_l 7.33 准备1.00
+2.43 cello2 hand_r 8.55 准备1.00
+2.31 violin22 hand_r 8.55 准备1.00
+2.30 viola2 hand_r 60.67 准备1.00
+2.30 viola2 hand_r 551.25 准备1.00
+2.29 cello2 hand_r 522.00 准备1.00
+2.29 viola2 hand_r 8.75 准备1.00
+GUARD ok after 32 s; worst: RAM free 14.6, commit free 17.3, VRAM free 10.6 GB, GPU 50 C, CPU 32%, cooling pauses 0

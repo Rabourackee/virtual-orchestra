@@ -1,0 +1,2 @@
+cd "$(dirname "$0")/.." && for i in 0 1 2 3 4 5 6 7; do node tools/calibrate.mjs $i 8 & done; wait
+node -e "const fs=require('fs');let o={};for(let i=0;i<8;i++){const p='tools/_cal'+i+'.json';Object.assign(o,JSON.parse(fs.readFileSync(p)));fs.unlinkSync(p)}fs.writeFileSync('app/js/audio/calibration.js','// 由 tools/calibrate.sh 生成\nexport default '+JSON.stringify(o)+';\n');console.log(Object.keys(o).length,'件乐器')"

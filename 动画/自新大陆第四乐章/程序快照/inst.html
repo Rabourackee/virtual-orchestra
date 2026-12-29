@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#888}</style><script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script><script type=module>
+// 看乐器：?i=violin,bow:violin&d=距离&a=水平角&e=仰角&w=间距
+import * as T from 'three';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{instrumentMaterial}from'./js/stage/geo.js';import{make}from'./js/stage/instruments.js';
+const q=new URLSearchParams(location.search),N=(k,d)=>+(q.get(k)??d),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+const s=new T.Scene;s.background=new T.Color(0x9a9a9a);s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment,.04).texture;const d=new T.DirectionalLight(0xffffff,2);d.position.set(2,4,5);s.add(d);
+const m=instrumentMaterial(),L=q.get('i').split(','),n=L.length,cols=N('cols',Math.ceil(Math.sqrt(n))),rows=Math.ceil(n/cols),W=innerWidth/cols,H=innerHeight/rows,a=N('a',30)*Math.PI/180,e=N('e',20)*Math.PI/180,info=[];r.setScissorTest(true);
+L.forEach((k,i)=>{const g=make(k,q.has("lo")),o=new T.Mesh(g,m),b=g.boundingSphere;const c=new T.PerspectiveCamera(28,W/H,.01,100),D=b.radius/Math.sin(14*Math.PI/180)/Math.min(1,W/H)*N('d',.95);c.position.set(b.center.x+Math.sin(a)*Math.cos(e)*D,b.center.y+Math.sin(e)*D,b.center.z+Math.cos(a)*Math.cos(e)*D);c.lookAt(b.center);s.add(o);const x=i%cols*W,y=innerHeight-(1+(i/cols|0))*H;r.setViewport(x,y,W,H);r.setScissor(x,y,W,H);r.render(s,c);s.remove(o);info.push(k+' '+Math.round(g.index.count/3)+' r'+b.radius.toFixed(2))});document.title='ready '+info.join('; ');
+</script>

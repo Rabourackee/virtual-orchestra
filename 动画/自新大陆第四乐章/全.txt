@@ -1,0 +1,42 @@
+GUARD before: RAM free 16.0, commit free 19.2, VRAM free 11.0 GB, GPU 49 C
+网页 THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.
+显卡 ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0) Direct3D11 vs_5_0 ps_5_0, D3D11) | 人数 91 | 镜头 174
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+网页 THREE.WebGLProgram: Program Info Log: (229,1): warning X4000: use of potentially uninitialized variable (f_P)
+000000.ivf 600帧 15.2帧/秒
+000600.ivf 600帧 17.5帧/秒
+001200.ivf 600帧 16.0帧/秒
+001800.ivf 600帧 16.8帧/秒
+002400.ivf 600帧 16.8帧/秒
+003000.ivf 600帧 16.0帧/秒
+003600.ivf 600帧 16.9帧/秒
+004200.ivf 600帧 16.9帧/秒
+004800.ivf 600帧 17.3帧/秒
+005400.ivf 600帧 17.2帧/秒
+006000.ivf 600帧 16.1帧/秒
+006600.ivf 600帧 16.8帧/秒
+007200.ivf 600帧 17.5帧/秒
+007800.ivf 600帧 16.6帧/秒
+008400.ivf 600帧 17.4帧/秒
+009000.ivf 600帧 17.0帧/秒
+009600.ivf 600帧 16.7帧/秒
+010200.ivf 600帧 16.4帧/秒
+010800.ivf 600帧 17.4帧/秒
+011400.ivf 600帧 16.7帧/秒
+012000.ivf 600帧 16.3帧/秒
+012600.ivf 600帧 16.1帧/秒
+013200.ivf 600帧 16.5帧/秒
+013800.ivf 600帧 16.6帧/秒
+014400.ivf 600帧 17.4帧/秒
+015000.ivf 600帧 18.1帧/秒
+015600.ivf 600帧 16.7帧/秒
+016200.ivf 600帧 16.7帧/秒
+016800.ivf 600帧 16.3帧/秒
+017400.ivf 600帧 17.3帧/秒
+018000.ivf 600帧 16.8帧/秒
+018600.ivf 600帧 16.6帧/秒
+019200.ivf 600帧 17.1帧/秒
+019800.ivf 600帧 16.6帧/秒
+020400.ivf 591帧 16.9帧/秒
+GUARD ok after 1268 s; worst: RAM free 13.7, commit free 15.2, VRAM free 9.6 GB, GPU 58 C, CPU 26%, cooling pauses 0

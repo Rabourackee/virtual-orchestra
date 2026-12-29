@@ -1,0 +1,5 @@
+GUARD before: RAM free 15.8, commit free 19.1, VRAM free 11.0 GB, GPU 50 C
+网页 THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead.
+显卡 ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0) Direct3D11 vs_5_0 ps_5_0, D3D11) | 人数 86 | 镜头 140
+图 9
+GUARD ok after 26 s; worst: RAM free 14.4, commit free 16.5, VRAM free 9.9 GB, GPU 51 C, CPU 36%, cooling pauses 0

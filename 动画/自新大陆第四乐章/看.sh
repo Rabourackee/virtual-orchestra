@@ -1,0 +1,2 @@
+# bash 看.sh 输出名 秒,秒,...（9 张以内）  出静帧并拼成三列
+cd "$(dirname "$0")"; for k in 1 2 3 4; do bash 守.sh 图 640x360 "$2" 2>&1 | tail -8 > g.txt; grep -q refused g.txt || break; sleep 10; done; grep -v "^显卡\|^GUARD ok" g.txt; cd 图; n=0; A=(); for i in ${2//,/ }; do A+=(-i ./t$i.jpg); n=$((n+1)); done; while [ $((n%3)) != 0 ]; do A+=(-i ./t$i.jpg); n=$((n+1)); done; ffmpeg -v error -y "${A[@]}" -filter_complex "xstack=inputs=$n:grid=3x$((n/3))" $1.jpg

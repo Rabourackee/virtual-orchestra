@@ -1,0 +1,4 @@
+(async()=>{const {S}=R,FP=60,o={};const W=[[5,9],[24,28],[37,44],[64,68],[118,121],[196,199],[330,335]];
+for(const p of S.players){if(p.section!=='conductor'&&(!p.mo||p.no>1))continue;for(const[a,z]of W){let pv=null;for(let k=0;k<=(z-a)*FP;k++){const t=a+k/FP;p.update(t,k?1/FP:1,S.world(t));const c={};for(const j of ['hand_l','hand_r'])c[j]=p.body.P[j].clone();for(const h of 'lr')for(let i=1;i<5;i++){const e=p.body.ft?.[h]?.[i];if(e)c[h+'指尖']=c[h+'指尖']||[],c[h+'指尖'].push(e.clone())}
+if(pv&&k>30)for(const j in c){if(!pv[j])continue;const A=Array.isArray(c[j])?c[j]:[c[j]],B=Array.isArray(pv[j])?pv[j]:[pv[j]];(o[p.section+' '+j]??=[]).push(Math.max(...A.map((x,i)=>x.distanceTo(B[i])))*FP)}pv=c}}}
+return Object.entries(o).map(([k,v])=>{v.sort((a,b)=>a-b);const q=x=>v[Math.floor(x*(v.length-1))].toFixed(2);return k+' 中位 '+q(.5)+' 95% '+q(.95)+' 99% '+q(.99)+' 最大 '+q(1)+' 米每秒'}).join('\n')})()

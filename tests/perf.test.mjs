@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert'; import { readFileSync } from 'fs'; import { loadMusicXML } from '../app/js/score/musicxml.js'; import { perform } from '../app/js/score/performance.js';
+const R = new URL('../scores/', import.meta.url);
+test('贝九终曲：每一拍都有拍号位置，时间递增', async () => { const P = perform(await loadMusicXML(readFileSync(new URL('Beethoven,_Ludwig_van/Symphony_No.9,_Op.125/4/Beethoven_Op.125_4.mxl', R)))); const k = {}; let l = -1; for (const b of P.beats) { k[b.n + '/' + b.of] = (k[b.n + '/' + b.of] || 0) + 1; assert(b.t >= l); l = b.t; assert(Number.isInteger(b.n) && b.n >= 1 && b.of >= 1, JSON.stringify(b)); } console.log(k); for (const n of P.notes) assert(n.d > 0 && n.w.length && n.t === n.t); });

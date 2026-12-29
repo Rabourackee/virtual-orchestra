@@ -1,0 +1,24 @@
+// 观众：十二个人物各摆几种坐姿，烘焙成静态网格，按座位实例化；衣服颜色逐人变化，身体有极轻的晃动
+import * as T from 'three'; import { loadPerson, Body } from './rig.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z); let sd = 7; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+const POSE = [{ lean: -.1, pitch: .06, h: 0 }, { lean: -.04, pitch: .1, yaw: .12, h: 1 }, { lean: -.12, pitch: .02, yaw: -.14, roll: .06, h: 2 }];
+const TINT = [0x14161c, 0x1b2233, 0x2a2c30, 0x3a2f28, 0x4a1820, 0x24382f, 0x55504a, 0x6b6257, 0x2d3f5c, 0x5c3a4a, 0x7a7468, 0x191512, 0x3d4650, 0x6a2a24];
+function bake(meta, o) {
+  const b = new Body(meta), H = b.meta.H, y = meta.R.foot_l.P.y; b.dt = 1; b.torso(V(0, .49 + .095 * H / 1.7, -.04), o); b.leg('l', V(.11, y, .4), V(.1, .3, 1), .12); b.leg('r', V(-.11, y, .36), V(-.1, .3, 1), -.12);
+  const ly = .665, z = .3; if (o.h === 0) for (const [c, s] of [['l', 1], ['r', -1]]) b.arm(c, V(s * .13, ly, z), V(-s * .25, -.12, 1), V(0, -1, -.1), V(s, -.5, -.4), { palm: 1, curls: [.2, .22, .25, .28], thumb: .2 });
+  else { const k = o.h === 1 ? 1 : -1; b.arm('l', V(.09, ly + (k > 0 ? .035 : 0), z - .02), V(-1, -.1, .75), V(-.05, -1, 0), V(1, -.5, -.4), { palm: 1, curls: [.35, .38, .4, .42], thumb: .3 }); b.arm('r', V(-.09, ly + (k < 0 ? .035 : 0), z - .02), V(1, -.1, .75), V(.05, -1, 0), V(-1, -.5, -.4), { palm: 1, curls: [.35, .38, .4, .42], thumb: .3 }); }
+  b.apply(); b.model.updateMatrixWorld(true); const ge = []; let mat; b.model.traverse(m => { if (!m.isSkinnedMesh) return; mat = m.material; m.skeleton.update(); const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, p = new Float32Array(P.count * 3), n = new Float32Array(P.count * 3), bm = m.skeleton.boneMatrices, v = V(), q = V(), r = V(), M = new T.Matrix4(), S = new T.Matrix4();
+    for (let i = 0; i < P.count; i++) { const e = S.elements.fill(0); for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (!w) continue; const j = I.getComponent(i, k) * 16; for (let a = 0; a < 16; a++) e[a] += w * bm[j + a]; } M.multiplyMatrices(m.bindMatrixInverse, S).multiply(m.bindMatrix).premultiply(m.matrixWorld); v.fromBufferAttribute(P, i).applyMatrix4(M).toArray(p, i * 3); r.fromBufferAttribute(N, i).transformDirection(M).toArray(n, i * 3); }
+    const o2 = new T.BufferGeometry(); o2.setAttribute('position', new T.BufferAttribute(p, 3)); o2.setAttribute('normal', new T.BufferAttribute(n, 3)); o2.setAttribute('uv', g.attributes.uv.clone()); if (g.index) o2.setIndex(g.index.clone()); ge.push(o2); }); b.model.traverse(m => m.skeleton?.dispose()); return { g: ge[0], mat, n: ge.length };
+}
+export async function audience(scene, seats) {
+  const keys = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6'], G = new T.Group(), time = { value: 0 }, L = []; const metas = await Promise.all(keys.map(k => loadPerson(k + '_lo')));
+  metas.forEach((m, i) => POSE.forEach((o, j) => { const { g, mat } = bake(m, { ...o, lean: o.lean + (i % 3 - 1) * .02 }), M = mat.clone(), cells = m.cells.map((n, k) => /^cloth/.test(n) ? k : -1).filter(k => k >= 0); M.onBeforeCompile = s => { s.uniforms.uT = time;
+    s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float ph = dot(instanceMatrix[3].xyz, vec3(12.99, 7.23, 3.71)), hh = max(0., position.y - .55); transformed.x += hh * .012 * sin(uT * (.35 + .2 * fract(ph)) + ph); transformed.z += hh * .009 * sin(uT * (.5 + .25 * fract(ph * 1.7)) + ph * 2.);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `
+      float cell = floor(vMapUv.x * 4.) + 4. * floor(vMapUv.y * 2.), lu = dot(diffuseColor.rgb, vec3(.3, .6, .1)); if (${cells.map(k => `abs(cell - ${k}.) < .5`).join(' || ') || 'false'}) diffuseColor.rgb = mix(vColor.rgb * (.75 + lu * 6.), diffuseColor.rgb, smoothstep(.06, .2, lu));`); }; M.customProgramCacheKey = () => 'aud' + cells.join(); L.push({ g, M, at: [] }); }));
+  let last = -1; for (const s of seats) { let k; do k = Math.floor(R() * L.length); while ((k / 3 | 0) === (last / 3 | 0)); last = k; L[k].at.push(s); }
+  const X = new T.Matrix4(), Q = new T.Quaternion(), Y = V(0, 1, 0), C = new T.Color(); for (const l of L) { if (!l.at.length) continue; const m = new T.InstancedMesh(l.g, l.M, l.at.length); l.at.forEach(([x, y, z, r], i) => { const k = .96 + R() * .07; m.setMatrixAt(i, X.compose(V(x + (R() - .5) * .03, y, z), Q.setFromAxisAngle(Y, r + Math.PI + (R() - .5) * .16), V(k, k, k))); m.setColorAt(i, C.setHex(TINT[Math.floor(R() * TINT.length)]).multiplyScalar(.8 + R() * .5)); }); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; G.add(m); }
+  scene.add(G); return { group: G, n: seats.length, at(t, cam) { time.value = t; const d = V(); cam.getWorldDirection(d); G.visible = d.z > -.25 || cam.position.z > 4.5; } };
+}

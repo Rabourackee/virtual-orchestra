@@ -1,0 +1,8 @@
+// 读完总谱以后给人看的两份东西：这首曲子要多少人、要哪些打击乐；以及这一次打算怎么演
+import { SECTIONS } from './score/roster.js'; const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const FAM = [['wood', '木管'], ['brass', '铜管'], ['perc', '打击乐'], ['keys', '键盘和竖琴'], ['strings', '弦乐'], ['solo', '独奏独唱'], ['choir', '合唱']];
+export function forces(P) { const n = {}; for (const x of P.notes) for (const w of x.w) (n[x.s] ??= new Set()).add(w); const o = FAM.map(([f, zh]) => ({ zh, f, L: Object.keys(SECTIONS).filter(s => n[s] && SECTIONS[s].family === f).map(s => [SECTIONS[s].zh, n[s].size]) })).filter(x => x.L.length); return { o, total: o.reduce((a, x) => a + x.L.reduce((b, y) => b + y[1], 0), 0) }; }
+const speed = b => b < 50 ? '很慢' : b < 72 ? '慢' : b < 100 ? '中等' : b < 132 ? '快' : '很快', mood = s => s.lyr > .62 ? '歌唱' : s.en > .75 ? '高潮' : s.lyr < .35 ? '有力' : s.en < .3 ? '安静' : '行进';
+export function plan(P) { const S = P.plan.segs; return S.map((s, i) => ({ t: s.t, at: fmt(s.t), bar: s.bar, text: `${mood(s)}，${speed(s.bpm)}（每分钟 ${s.bpm} 拍）`, lead: SECTIONS[s.lead]?.zh || '' })); }
+const BOW = { det: '分弓', leg: '连弓', mart: '顿弓', spic: '跳弓', hook: '勾弓', port: '断连弓', ten: '保持弓', saut: '快跳弓', trem: '震弓', '': '分弓' };
+export function habits(P) { const c = {}; let pizz = 0; for (const n of P.notes) { if (SECTIONS[n.s].family !== 'strings') continue; if (n.art === 'pizz') pizz++; else { const k = BOW[n.bs || (n.leg ? 'leg' : n.trem ? 'trem' : 'det')] || '分弓'; c[k] = (c[k] || 0) + 1; } } if (pizz) c.拨奏 = pizz; const t = Object.values(c).reduce((a, b) => a + b, 0) || 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).filter(x => x[1] / t > .01).map(([k, v]) => `${k} ${Math.round(v / t * 100)}%`).join('，'); }

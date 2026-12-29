@@ -1,0 +1,4 @@
+// 每一种乐器都真的能发出声音，而且没有坏数值
+import test from 'node:test'; import assert from 'node:assert'; import { SectionSynth, setCalibration } from '../app/js/audio/orchestra.js'; import CAL from '../app/js/audio/calibration.js'; setCalibration(CAL);
+for (const s of Object.keys(CAL).filter(k => !['violin', 'bass'].includes(k)).concat('violin1', 'violin2', 'double_bass')) test(s, t => {
+  const k = { violin1: 'violin', violin2: 'violin', double_bass: 'bass' }[s] || s, c = CAL[k], m = Math.round(c.lo + c.step * (c.g.length - 1) / 2); const y = new SectionSynth(s, [0, .7].map((t, i) => ({ t, d: .6, midi: m, v: i ? .9 : .4, w: [1], s, part: 'p', ly: 'la' })), { p: [] }, { lang: 'de' }); y.seek(0); let pk = 0; for (let i = 0; i < 15; i++) { const [l, r] = y.render(4800); for (const v of l) { assert(v === v); pk = Math.max(pk, Math.abs(v)); } } t.diagnostic(s + ' ' + pk.toExponential(2)); assert(pk > 1e-4 && pk < 5, s + ' 峰值 ' + pk); });
