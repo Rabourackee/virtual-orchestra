@@ -1,6 +1,6 @@
 // 舞台：按乐谱需要的声部请乐师入座，管理远近景模型、谱架、灯光、镜头
 import * as T from 'three';
-import { SECTIONS } from '../score/roster.js'; import { SEATS, seat, arrange } from './layout.js'; import { MO } from './play.js'; import { detectLang } from '../audio/lyrics.js'; import { audience } from './audience.js'; import { plan as finale } from '../finale.js'; import { instrumentMaterial, V } from './geo.js'; import { make } from './instruments.js'; import { Player } from './players.js'; import { loadPerson } from './rig.js'; import { buildRoom } from './room.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SECTIONS } from '../score/roster.js'; import { SEATS, seat, arrange, risers } from './layout.js'; import { hall, setHall } from './halls.js'; import { World, planks, sector, std } from './world.js'; import { map } from './ground.js'; import { MO } from './play.js'; import { detectLang } from '../audio/lyrics.js'; import { audience } from './audience.js'; import { plan as finale } from '../finale.js'; import { instrumentMaterial, V } from './geo.js'; import { make } from './instruments.js'; import { Player } from './players.js'; import { loadPerson } from './rig.js'; import { buildRoom } from './room.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const MEN = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], WOM = ['f1', 'f2', 'f3', 'f4', 'f5'], hash = n => { const s = Math.sin(n * 91.7 + 3.3) * 43758.5; return s - Math.floor(s); };
 const LONG = /cello|double_bass|tuba|contrabassoon|trombone|timpani|bassoon|horn|marimba|harp$/;               // 需要手长的乐器不派最矮的人
 const FULL = /^(violin1|violin2|viola|cello|double_bass|choir_.)$/;
@@ -8,13 +8,19 @@ export class Stage {
   constructor(canvas) {
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.scene = new T.Scene(); this.scene.background = new T.Color(0x0c0806); this.cam = new T.PerspectiveCamera(42, 1, .08, 120); this.mat = instrumentMaterial(); this.players = []; this.group = new T.Group(); this.scene.add(this.group); this.fr = 0; this.scene.fog = null;
-    this.room = buildRoom(this.scene, this.mat); const pm = new T.PMREMGenerator(r), tmp = pm.fromScene(new RoomEnvironment(), .04); this.scene.environment = tmp.texture; this.scene.environmentIntensity = .25; r.shadowMap.needsUpdate = true;
-    const env = pm.fromScene(this.scene, .015, .3, 80, { size: 256, position: V(0, 3.2, -5) }); this.scene.environment = env.texture; this.scene.environmentIntensity = .95; tmp.dispose();
+    this.build();
   }
+  /** 盖当前选的厅，并把厅里的光收成环境光 */
+  build() { const r = this.r; this.room?.dispose(); this.env?.dispose(); this.room = buildRoom(this.scene, this.mat); const pm = new T.PMREMGenerator(r), tmp = pm.fromScene(new RoomEnvironment(), .04); this.scene.environment = tmp.texture; this.scene.environmentIntensity = .25; r.shadowMap.needsUpdate = true;
+    const env = this.env = pm.fromScene(this.scene, .015, .3, 80, { size: 256, position: V(0, 3.2, -5) }); this.scene.environment = env.texture; this.scene.environmentIntensity = this.room.env; tmp.dispose(); pm.dispose(); if (this.shadowSize) this.room.key.shadow.mapSize.setScalar(this.shadowSize); this.deck = null; this.ground = map(this.room, null, [], []); }
+  /** 换厅：乐手和观众都要重新入座，接着要再调 cast 和 crowd */
+  setHall(k) { this.clear(); this.aud?.dispose(); this.aud = null; setHall(k); this.build(); }
+  /** 按编制搭乐队台阶和合唱台 */
+  risers(choir) { const w = this.deck = new World(this.group, this.mat), D = this.dm ??= [std({ map: planks([29, 40, 38], .62, .4), roughness: .42 }), std({ map: planks([25, 42, 26], .3, .3, 5), roughness: .5 })], { o, cut, choir: cw } = risers(choir); for (const [a, b, p, q, h, y] of o) w.prism(sector(a, b, p, q, a > 14.8 ? [-cw, cw] : cut), y - h, y, D[0], D[1], { cast: true }); const r = w.done(); this.deck.ops = r.ops; }
   size(w, h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   /** 依乐谱安排座位；sel(section) 可限制 */
   async cast(P) {
-    this.clear(); arrange(P.seats); const by = {}; for (const n of P.notes) for (const w of n.w) (by[n.s + w] ??= []).push(n); const need = [...new Set(P.notes.map(n => n.s))], list = []; for (const s of need) for (let i = 1; i <= SEATS[s].length; i++) if (by[s + i]) list.push([s, i]);
+    this.clear(); arrange(P.seats); this.risers(P.notes.some(n => /choir/.test(n.s))); const by = {}; for (const n of P.notes) for (const w of n.w) (by[n.s + w] ??= []).push(n); const need = [...new Set(P.notes.map(n => n.s))], list = []; for (const s of need) for (let i = 1; i <= SEATS[s].length; i++) if (by[s + i]) list.push([s, i]);
     const lang = detectLang(P.notes.map(n => n.ly).filter(Boolean)), MOT = MO.load(list.map(([s, w]) => { const notes = by[s + w]; return { s, w, notes, lang, curves: Object.fromEntries([...new Set(notes.map(n => n.part))].map(k => [k, P.curves[k]])) }; }), P.duration + 1, this.motionThreads || 4); MOT.catch(() => { }); const FIN = this.fin = finale(P.duration);
     let c = 0; const pick = (s, i) => { if (s === 'conductor') return 'm2'; if (s === 'solo_s') return 'f6'; if (s === 'solo_a') return 'f5'; if (s === 'solo_t') return 'm1'; if (s === 'solo_b') return 'm4'; if (/choir_[sa]/.test(s)) return WOM[(i * 3 + (i / 5 | 0) + (s === 'choir_a' ? 2 : 0)) % 5]; if (/choir_[tb]/.test(s)) return MEN[(i * 5 + (i / 6 | 0) + (s === 'choir_b' ? 1 : 0)) % 6]; c++; const w = hash(c * 1.7 + i) > .5, L = LONG.test(s) ? WOM.filter(k => k !== 'f2') : WOM; return w ? L[Math.floor(hash(c * 3.1) * L.length)] : MEN[Math.floor(hash(c * 2.3) * 6)]; };
     const keys = []; list.forEach(([s, i], j) => { let k = pick(s, i); if (!/^(solo|choir)/.test(s)) for (let q = 0; q < 6 && (k === keys[j - 1] || k === keys[j - 2]); q++) k = pick(s, i); keys.push(k); });      // 相邻座位不坐同一张脸
@@ -31,6 +37,7 @@ export class Stage {
     for (const k in inst) { const a = inst[k], m = new T.InstancedMesh(a.geo || make(k, true), this.mat, a.length); a.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); }
     // 整体强弱，给指挥和灯光参考
     const N = Math.ceil(P.duration * 10) + 20, lv = new Float32Array(N); for (const n of P.notes) { const w = n.v * Math.sqrt(n.w.length); for (let i = Math.floor(n.t * 10), e = Math.min(N - 1, (n.t + n.d) * 10); i < e; i++) lv[i] += w; } this.lv = lv.map(v => Math.min(1, v / 34)); this.P = P; this.beats = P.beats; this.sing = need.some(s => /choir/.test(s));
+    this.ground = map(this.room, this.deck, list.map(([s, i]) => [s, seat(s, i)]).concat([['conductor', { x: 0, y: 0, z: 0, rot: Math.PI }]]), (inst.stand || []).map(m => [m.elements[12], m.elements[13], m.elements[14]]));
     this.upd(0, 1, true); this.lod(); return this.players.length;
   }
   /** 观众入座（只做一次）；E 是乐曲总长，决定什么时候鼓掌 */

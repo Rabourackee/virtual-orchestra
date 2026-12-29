@@ -1,0 +1,12 @@
+// 两座厅里，全部乐谱的乐手都坐得下：不出墙、不重叠
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readdirSync, readFileSync, statSync } from 'fs'; import { join } from 'path';
+import { loadMusicXML } from '../app/js/score/musicxml.js'; import { perform } from '../app/js/score/performance.js'; import { arrange, riserY, FP } from '../app/js/stage/layout.js'; import { setHall, seatList, BL, inside, mirror } from '../app/js/stage/halls.js';
+const files = []; (function walk(d) { for (const f of readdirSync(d)) { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : /\.(mxl|musicxml)$/.test(f) && files.push(p); } })(new URL('../scores', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1').replace(/%20/g, ' ').replace(/(%[0-9A-F]{2})+/gi, decodeURIComponent));
+files.push(new URL('../tools/现场/全部乐器.musicxml', import.meta.url));
+const need = []; for (const f of files) { const P = perform(await loadMusicXML(new Uint8Array(readFileSync(f)))); const by = {}; for (const n of P.notes) for (const w of n.w) by[n.s + '#' + w] = [n.s, w]; need.push([f, P.seats, Object.values(by)]); }
+for (const h of ['vienna', 'berlin']) test(h, () => { setHall(h); const bad = [], W = mirror(BL.stage); assert.ok(seatList().length > 1000, '观众席');
+  for (const [f, seats, L] of need) { const S = arrange(seats), C = []; for (const [s, w] of L) { const p = S[s][w - 1]; if (!p) { bad.push(`${f} ${s}${w} 没有座位`); continue; } if (!/organ|choir/.test(s) && Math.abs(riserY(p.x, p.z) - p.y) > .02) bad.push(`${f} ${s}${w} 脚下高度不对`); for (const [d, r] of FP[s] || [[0, .3]]) C.push([s + w, s, p.x + Math.sin(p.rot) * d, p.z + Math.cos(p.rot) * d, r]); }
+    for (const [n, s, x, z, r] of C) if (s !== 'organ' && (h === 'vienna' ? Math.abs(x) + r > 9.55 || z - r < -19 : !inside(W, x + Math.sign(x) * r, z))) bad.push(`${String(f).split(/[\\/]/).slice(-1)} ${n} 出界 ${x.toFixed(1)},${z.toFixed(1)}`);
+    for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) if (C[i][0] !== C[j][0]) { const d = Math.hypot(C[i][2] - C[j][2], C[i][3] - C[j][3]) - C[i][4] - C[j][4]; if (d < -.02) bad.push(`${String(f).split(/[\\/]/).slice(-1)} ${C[i][0]} 碰 ${C[j][0]} ${d.toFixed(2)}`); } }
+  assert.equal(bad.length, 0, [...new Set(bad.map(x => x.replace(/^\S+ /, '')))].slice(0, 40).join('\n')); });
+test('座位数', () => { for (const h of ['vienna', 'berlin']) { setHall(h); console.log(h, seatList().length); } });

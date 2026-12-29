@@ -18,3 +18,6 @@ footer{position:fixed;left:18px;right:18px;bottom:16px;display:flex;align-items:
 @media(max-width:900px){#who{display:none}}
 @media(max-width:700px){#brief{left:12px;right:12px;width:auto;bottom:140px;max-height:55vh}#tabs{flex-wrap:wrap;justify-content:flex-end}}
 :root{color-scheme:dark}.panel,#brief{scrollbar-width:thin;scrollbar-color:rgba(217,174,102,.5) transparent}
+.halls{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.halls .hint{grid-column:1/-1;margin:2px 0 0}.halls button{padding:6px 4px}#walk{width:100%}#cam h2:not(:first-child){margin-top:20px}#stick{position:fixed;left:22px;bottom:150px;width:116px;height:116px;border-radius:50%;background:var(--bg);border:1px solid var(--line);touch-action:none;display:flex;align-items:center;justify-content:center}#stick i{width:46px;height:46px;border-radius:50%;background:var(--gold);opacity:.85;pointer-events:none}
+header{background:linear-gradient(90deg,rgba(12,8,6,.72),rgba(12,8,6,.4) 75%,transparent);padding:8px 40px 8px 14px;margin:-8px 0 0 -14px;border-radius:10px}#tabs button:not(.on){background:var(--bg)}
+.panel,#brief{z-index:2}

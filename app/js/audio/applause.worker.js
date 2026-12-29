@@ -1,8 +1,8 @@
 // 掌声：每一下都是手掌间空气腔的短促共鸣（不用录音），时刻取自 finale.js，和画面里每位观众合掌的时刻相同
-import { seatList, crowd, hits, plan } from '../finale.js'; import { SR } from './models.js';
+import { seatList, crowd, hits, plan } from '../finale.js'; import { SR } from './models.js'; import { hall, setHall } from '../stage/halls.js';
 const KIND = [[520, 1.7, .9], [1050, 1.5, 1], [1900, 1.3, .9]], LEN = 1100;      // 掌心对掌心、斜着、手指打掌心（Repp 1987；Peltola 等 2007）
-onmessage = ({ data: { E } }) => {
-  const T = plan(E), S = seatList(), C = crowd(E, S), A = T.clap - 1, N = Math.ceil((T.end + 1 - A) * SR), Z = T.end + 1, EAR = { y: 1.2, z: 9 }; let sd = 99; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, gs = () => (rn() + rn() + rn() + rn() - 2) * 1.7;
+onmessage = ({ data: { E, hall: hk } }) => { setHall(hk);
+  const T = plan(E), S = seatList(), C = crowd(E, S), A = T.clap - 1, N = Math.ceil((T.end + 1 - A) * SR), Z = T.end + 1, EAR = hall().ear; let sd = 99; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, gs = () => (rn() + rn() + rn() + rn() - 2) * 1.7;
   const bank = KIND.map(([f0, q, a]) => Array.from({ length: 40 }, () => { const o = new Float32Array(LEN), f = f0 * 2 ** (gs() * .28), f2 = f * (2.1 + rn() * .5), R = [[f, q * (1 + rn() * .5), 1], [f2, 1.6, .42], [3600 * 2 ** (gs() * .2), 1.1, .16]], ex = new Float64Array(LEN), tau = (.0016 + rn() * .0016) * SR; for (let i = 0; i < LEN; i++) ex[i] = (rn() * 2 - 1) * Math.exp(-i / tau) * Math.min(1, i / 8) + (i < 14 ? Math.sin(Math.PI * i / 14) * .9 : 0);
     for (const [fr, Q, g] of R) { const w = 2 * Math.PI * fr / SR, al = Math.sin(w) / (2 * Q), a0 = 1 + al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < LEN; i++) { const x = ex[i], y = (al * (x - x2) + 2 * Math.cos(w) * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i] += y * g; } } let e = 0; for (const v of o) e += v * v; e = a / Math.sqrt(e); for (let i = 0; i < LEN; i++) o[i] *= e * Math.min(1, (LEN - i) / 200); return o; }));
   const sm = (t, a, b) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); }, swell = t => 10 ** ((-2.6 * sm(t, T.clap + 4, T.clap + 7) + 2.2 * (sm(t, T.bow, T.bow + 1.6) - sm(t, T.bow + 3, T.bow + 6)) + 4 * (sm(t, T.rise, T.rise + 2) - .55 * sm(t, T.rise + 5, T.rise + 11)) - 26 * sm(t, T.end - 4, T.end + .6)) / 20);

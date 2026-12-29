@@ -1,7 +1,7 @@
 // 检查和导出用：打开一份总谱，不出声，按固定时间步逐帧画。由 tools/渲染.mjs 驱动
-import * as T from 'three'; import { loadMusicXML } from './score/musicxml.js'; import { loadMIDI } from './score/midi.js'; import { perform } from './score/performance.js'; import { Stage } from './stage/stage.js'; import { loadPerson } from './stage/rig.js'; import { direct, shotAt, aim } from './director.js'; import { MO } from './stage/play.js';
+import * as T from 'three'; import { loadMusicXML } from './score/musicxml.js'; import { loadMIDI } from './score/midi.js'; import { perform } from './score/performance.js'; import { Stage } from './stage/stage.js'; import { loadPerson } from './stage/rig.js'; import { direct, shotAt, aim } from './director.js'; import { MO } from './stage/play.js'; import { setHall } from './stage/halls.js';
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 1280), H = +(q.get('h') || 720), FPS = +(q.get('fps') || 30), V = (x, y, z) => new T.Vector3(x, y, z);
-try {
+try { setHall(q.get('hall') || 'vienna');
   const S = new Stage(document.querySelector('#c')); S.r.setPixelRatio(1); S.size(W, H); const gl = S.r.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), T0 = performance.now(), tm = {};
   const u = new Uint8Array(await (await fetch('/score.mxl')).arrayBuffer()), P = perform(u[0] === 0x4d ? loadMIDI(u) : await loadMusicXML(u)); tm.score = performance.now() - T0; await S.cast(P); tm.cast = performance.now() - T0; if (q.get('aud') !== '0') await S.crowd(P.duration); tm.crowd = performance.now() - T0;
   while (MO.left > 0) await new Promise(r => setTimeout(r, 50)); tm.motion = performance.now() - T0; const L = direct(S, P), look = V(0, 0, 0), HI = +(q.get('hi') || 34); let cur = null;
