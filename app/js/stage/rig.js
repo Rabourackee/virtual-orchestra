@@ -44,6 +44,11 @@ function loadRaw(key) {
   });
 }
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), t5 = V(), t6 = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new T.Matrix4(), m2 = new T.Matrix4();
+/** 手指反解每帧要做几千次，所以骨头名字和“弯多少、指尖离指根多远”都先列成表。solve：在表里二分到一小格，再在格里插值两次；f(p) 是弯曲 p 时的距离平方，越弯越近 */
+const BONE = Object.fromEntries(['l', 'r'].map(c => [c, Object.fromEntries([...FING, 'thumb'].map(g => [g, [1, 2, 3].map(j => `${g}_0${j}_${c}`)]))])), TN = 64;
+function table(f, lo, hi) { const t = new Float64Array(TN + 1); for (let i = 0; i <= TN; i++) t[i] = f(lo + (hi - lo) * i / TN); return { f, lo, h: (hi - lo) / TN, t }; }
+function solve(q, L2) { const { f, lo, h, t } = q; let a = 0, b = TN; while (b - a > 1) { const m = (a + b) >> 1; t[m] > L2 ? a = m : b = m; } if (t[a] <= L2) return lo + a * h; if (t[b] > L2) return lo + b * h;
+  let x0 = lo + a * h, x1 = x0 + h, y0 = t[a] - L2, y1 = t[b] - L2, x = x0; for (let k = 0; k < 2; k++) { x = x0 + (x1 - x0) * y0 / (y0 - y1); const y = f(x) - L2; if (y > 0) { x0 = x; y0 = y; } else { x1 = x; y1 = y; } } return x0 + (x1 - x0) * y0 / (y0 - y1); }
 /** 由（主方向 a，次方向 b）配对求旋转：把 a0,b0 转到 a,b */
 function pair(a0, b0, a, b, out) { basis(a0, b0, m1); basis(a, b, m2); return out.setFromRotationMatrix(m2.multiply(m1.transpose())); }
 function basis(a, b, m) { t5.copy(a).normalize(); t6.crossVectors(t5, b).normalize(); const y = t4.crossVectors(t6, t5); return m.makeBasis(t5, y, t6); }
@@ -114,8 +119,8 @@ export class Body {
   }
   fingers(c, curls, thumb, spread) {
     const h = this.meta.hand[c], H = 'hand_' + c, D = this.D;
-    FING.forEach((g, i) => { let par = H; for (let j = 1; j <= 3; j++) { const n = `${g}_0${j}_${c}`; this.put(n, par); q1.setFromAxisAngle(h.ax, curls[i] * j * (j === 3 ? .9 : 1)); if (spread) q1.premultiply(q3.setFromAxisAngle(h.n, (1.5 - i) * spread * (c === 'l' ? 1 : -1))); D[n].copy(D[H]).multiply(q1); par = n; } });
-    let par = H; for (let j = 1; j <= 3; j++) { const n = `thumb_0${j}_${c}`; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; }
+    FING.forEach((g, i) => { let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c][g][j - 1]; this.put(n, par); q1.setFromAxisAngle(h.ax, curls[i] * j * (j === 3 ? .9 : 1)); if (spread) q1.premultiply(q3.setFromAxisAngle(h.n, (1.5 - i) * spread * (c === 'l' ? 1 : -1))); D[n].copy(D[H]).multiply(q1); par = n; } });
+    let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; }
   }
   // ———— 按指尖位置摆手：给出每根手指该碰到的点，先放好手掌，再逐根手指反解关节 ————
   /** 手的尺寸（手坐标 f,n,侧）：掌指关节位置和三节长度 */
@@ -128,14 +133,14 @@ export class Body {
   finger(c, i, target) {
     const h = this.meta.hand[c], q = this.dims(c).f[i], H = 'hand_' + c, D = this.D, d = target.clone().sub(this.P[H]).applyQuaternion(q3.copy(D[H]).invert()).applyQuaternion(h.Bi).sub(q.B), cv = V(), zc = q.s[0].z + q.s[1].z + q.s[2].z, ux = Math.max(d.x, .045), rx = Math.hypot(ux, d.z);
     let a = Math.atan2(-d.z, ux) + Math.asin(Math.max(-1, Math.min(1, zc / Math.max(rx, .02)))); a = Math.max(-.42, Math.min(.42, a)); d.applyAxisAngle(t3.set(0, 1, 0), -a);
-    let lo = 0, hi = 1.75; const L = Math.hypot(d.x, d.y); for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; this.chain(q, m, cv); Math.hypot(cv.x, cv.y) > L ? lo = m : hi = m; } const p = (lo + hi) / 2; this.chain(q, p, cv); let m = Math.atan2(d.y, d.x) - Math.atan2(cv.y, cv.x); m = Math.atan2(Math.sin(m), Math.cos(m)); m = Math.max(-.5, Math.min(1.6, m));
-    let par = H; const g = FING[i]; for (let j = 1; j <= 3; j++) { const n = `${g}_0${j}_${c}`; this.put(n, par); q1.setFromAxisAngle(h.n, a).multiply(q2.setFromAxisAngle(h.ax, m + (j > 1 ? p : 0) + (j > 2 ? p * .62 : 0))); D[n].copy(D[H]).multiply(q1); par = n; }
+    const tb = q.tb ??= table(p => { const v = this.chain(q, p, V()); return v.x * v.x + v.y * v.y; }, 0, 1.75), p = solve(tb, d.x * d.x + d.y * d.y); this.chain(q, p, cv); let m = Math.atan2(d.y, d.x) - Math.atan2(cv.y, cv.x); m = Math.atan2(Math.sin(m), Math.cos(m)); m = Math.max(-.5, Math.min(1.6, m));
+    let par = H; const B = BONE[c][FING[i]]; for (let j = 1; j <= 3; j++) { const n = B[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.n, a).multiply(q2.setFromAxisAngle(h.ax, m + (j > 1 ? p : 0) + (j > 2 ? p * .62 : 0))); D[n].copy(D[H]).multiply(q1); par = n; }
     const e = q.s[2].clone().applyQuaternion(q3.copy(h.Bi).invert()).applyQuaternion(D[par]).add(this.P[par]); ((this.ft ??= {})[c] ??= [])[i] = e; return e.distanceTo(target);
   }
   thumb(c, target) {
     const h = this.meta.hand[c], q = this.dims(c).th, H = 'hand_' + c, D = this.D, d = target.clone().sub(this.P[H]).applyQuaternion(q3.copy(D[H]).invert()).applyQuaternion(h.Bi).sub(q.B), side = Math.sign(this.dims(c).f[3].B.z - this.dims(c).f[0].B.z);
-    const ax = q.s[1].clone().cross(t3.set(0, .45, side * .9)).normalize(), cv = V(), w = V(), ch = g => { cv.copy(q.s[0]); cv.add(w.copy(q.s[1]).applyAxisAngle(ax, g)).add(w.copy(q.s[2]).applyAxisAngle(ax, g * 2.1)); return cv; }; let lo = -.15, hi = 1.15; const L = d.length(); for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; ch(m).length() > L ? lo = m : hi = m; } const g = (lo + hi) / 2; ch(g);
-    const Rb = Q().setFromUnitVectors(cv.clone().normalize(), d.clone().normalize()), an = 2 * Math.acos(Math.min(1, Math.abs(Rb.w))); if (an > 1.25) Rb.copy(Q().slerp(Rb, 1.25 / an)); const B = h.Bi, Bv = B.clone().invert(); let par = H; for (let j = 1; j <= 3; j++) { const n = `thumb_0${j}_${c}`; this.put(n, par); q1.copy(Rb).multiply(q2.setFromAxisAngle(ax, j === 1 ? 0 : j === 2 ? g : g * 2.1)); q1.premultiply(Bv).multiply(B); D[n].copy(D[H]).multiply(q1); par = n; }
+    const ax = q.s[1].clone().cross(t3.set(0, .45, side * .9)).normalize(), cv = V(), w = V(), ch = g => { cv.copy(q.s[0]); cv.add(w.copy(q.s[1]).applyAxisAngle(ax, g)).add(w.copy(q.s[2]).applyAxisAngle(ax, g * 2.1)); return cv; }; const g = solve(q.tb ??= table(g => ch(g).lengthSq(), -.15, 1.15), d.lengthSq()); ch(g);
+    const Rb = Q().setFromUnitVectors(cv.clone().normalize(), d.clone().normalize()), an = 2 * Math.acos(Math.min(1, Math.abs(Rb.w))); if (an > 1.25) Rb.copy(Q().slerp(Rb, 1.25 / an)); const B = h.Bi, Bv = B.clone().invert(); let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.copy(Rb).multiply(q2.setFromAxisAngle(ax, j === 1 ? 0 : j === 2 ? g : g * 2.1)); q1.premultiply(Bv).multiply(B); D[n].copy(D[H]).multiply(q1); par = n; }
     const e = q.s[2].clone().applyQuaternion(Bv).applyQuaternion(D[par]).add(this.P[par]); ((this.ft ??= {})[c] ??= [])[4] = e; return e.distanceTo(target);
   }
   /** T 四个指尖目标，W 权重，F 手指方向，N 掌心方向；th 拇指目标 */
@@ -158,7 +163,7 @@ export class Body {
       const n = this.pf[c]; HQ.copy(rq).multiply(n.q); w.copy(n.p).applyQuaternion(rq).add(rp); this.limb('upperarm_' + c, 'lowerarm_' + c, H, w, pole, this.meta.len.upperarm, this.meta.len.lowerarm, new T.Vector3(0, .2, 1)); D[H].copy(HQ); f = Tg.map((t, i) => this.finger(c, i, t)); if (o.th) f.push(this.thumb(c, o.th)); }
     (this.missLR ??= {})[c] = w.distanceTo(this.P[H]); this.miss = w.clone().sub(this.P[H]); tw0(); if (!o.th) { this.thumbRest(c, o.thumb ?? .35); f.push(0); } (this.fm ??= {})[c] = f; return f;
   }
-  thumbRest(c, thumb) { const h = this.meta.hand[c], H = 'hand_' + c, D = this.D; let par = H; for (let j = 1; j <= 3; j++) { const n = `thumb_0${j}_${c}`; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; } }
+  thumbRest(c, thumb) { const h = this.meta.hand[c], H = 'hand_' + c, D = this.D; let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; } }
   /** 把算好的姿势写进模型骨头 */
   apply() {
     const R = this.meta.R; for (const n of this.meta.order) { if (n === 'Root') continue; const b = this.bones[n], par = R[n].par; q1.copy(this.D[par]).multiply(R[par].Q).invert(); b.quaternion.copy(q1).multiply(q2.copy(this.D[n]).multiply(R[n].Q)); if (n === 'pelvis') b.position.copy(this.P.pelvis).sub(R.Root.P).applyQuaternion(R.Root.qi); }
