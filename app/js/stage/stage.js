@@ -1,6 +1,6 @@
 // 舞台：按乐谱需要的声部请乐师入座，管理远近景模型、谱架、灯光、镜头
 import * as T from 'three';
-import { SECTIONS } from '../score/roster.js'; import { SEATS, seat, arrange, risers } from './layout.js'; import { hall, setHall } from './halls.js'; import { World, planks, sector, std } from './world.js'; import { map } from './ground.js'; import { MO } from './play.js'; import { detectLang } from '../audio/lyrics.js'; import { audience } from './audience.js'; import { plan as finale } from '../finale.js'; import { instrumentMaterial, V } from './geo.js'; import { make } from './instruments.js'; import { Player } from './players.js'; import { loadPerson } from './rig.js'; import { buildRoom } from './room.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SECTIONS } from '../score/roster.js'; import { SEATS, seat, standOf, arrange, risers } from './layout.js'; import { hall, setHall } from './halls.js'; import { World, planks, sector, std } from './world.js'; import { map } from './ground.js'; import { MO } from './play.js'; import { entrance, poseAt } from './entrance.js'; import { detectLang } from '../audio/lyrics.js'; import { audience } from './audience.js'; import { plan as finale } from '../finale.js'; import { instrumentMaterial, V } from './geo.js'; import { make } from './instruments.js'; import { Player } from './players.js'; import { loadPerson } from './rig.js'; import { buildRoom } from './room.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const MEN = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'], WOM = ['f1', 'f2', 'f3', 'f4', 'f5'], hash = n => { const s = Math.sin(n * 91.7 + 3.3) * 43758.5; return s - Math.floor(s); };
 const LONG = /cello|double_bass|tuba|contrabassoon|trombone|timpani|bassoon|horn|marimba|harp$/;               // 需要手长的乐器不派最矮的人
 const FULL = /^(violin1|violin2|viola|cello|double_bass|choir_.)$/;
@@ -16,7 +16,9 @@ export class Stage {
   /** 换厅：乐手和观众都要重新入座，接着要再调 cast 和 crowd */
   setHall(k) { this.clear(); this.aud?.dispose(); this.aud = null; setHall(k); this.build(); }
   /** 按编制搭乐队台阶和合唱台 */
-  risers(choir) { const w = this.deck = new World(this.group, this.mat), D = this.dm ??= [std({ map: planks([29, 40, 38], .62, .4), roughness: .42 }), std({ map: planks([25, 42, 26], .3, .3, 5), roughness: .5 })], { o, cut, choir: cw } = risers(choir); for (const [a, b, p, q, h, y] of o) w.prism(sector(a, b, p, q, a > 14.8 ? [-cw, cw] : cut), y - h, y, D[0], D[1], { cast: true }); const r = w.done(); this.deck.ops = r.ops; }
+  risers(choir) { const w = this.deck = new World(this.group, this.mat), D = this.dm ??= [std({ map: planks([29, 40, 38], .62, .4), roughness: .42 }), std({ map: planks([25, 42, 26], .3, .3, 5), roughness: .5 })], { o, cut, choir: cw } = risers(choir); for (const [a, b, p, q, h, y] of o) w.prism(sector(a, b, p, q, a > 14.8 ? [-cw, cw] : cut), y - h, y, D[0], D[1], { cast: true });
+    if (choir) for (const s of [-1, 1]) { if (hall().key === 'vienna') { w.stairs([s * 8.6, -18.45], [s * 5.4, -18.45], 1.08, 0, 2.2, D[0], D[1]); w.prism([[s * 5.4, -18.99], [s * 5.4, -17.75], [s * 4.2, -18.08], [s * 4.2, -18.99]], 0, 2.2, D[0], D[1], { cast: true }); } else { const r = 15.5, a = 54 * Math.PI / 180, x = r * Math.cos(a), z = -r * Math.sin(a), u = [Math.sin(a), Math.cos(a)]; w.stairs([s * (x + u[0] * 1.75), z + u[1] * 1.75], [s * (x - u[0] * .01), z - u[1] * .01], 1.05, 0, 1.3, D[0], D[1]); } }
+    const r = w.done(); this.deck.ops = r.ops; }
   size(w, h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   /** 依乐谱安排座位；sel(section) 可限制 */
   async cast(P) {
@@ -30,29 +32,37 @@ export class Stage {
     list.forEach(([s, i], j) => {
       const p = seat(s, i), g = new T.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot; this.group.add(g); g.updateMatrixWorld(true); const pl = new Player(s, i, metas[far(keys[j], s)], g, this.mat); pl.key = keys[j]; pl.far = far(keys[j], s); pl.pos = p; pl.hi = false; pl.fin = FIN; pl.score(by[s + i]); this.players.push(pl);
       const ch = pl.items.chair; if (ch) { ch.updateMatrixWorld(true); I(ch.geometry.uuid, ch.matrixWorld); inst[ch.geometry.uuid].geo = ch.geometry; g.remove(ch); delete pl.items.chair; }
-      const desk = /^(violin1|violin2|viola|cello)$/.test(s); if (desk) { if (i % 2) { const q = seat(s, i + 1), mid = { x: (p.x + q.x) / 2, y: p.y, z: (p.z + q.z) / 2, rot: p.rot + Math.atan2(Math.sin(q.rot - p.rot), Math.cos(q.rot - p.rot)) / 2 }; I('stand', local(mid, 0, -.04, s === 'cello' ? 1.12 : .95, Math.PI)); } } else if (s === 'double_bass') I('stand', local(p, -.42, .12, 1.0, Math.PI)); else if (/timpani/.test(s)) I('stand', local(p, 0, .1, 1.3, Math.PI)); else if (/harpsi/.test(s)) ; else if (/vibra|marimba|crotales/.test(s)) I('stand', local(p, .1, .14, 1.12, Math.PI)); else if (/tenor_drum|sus_cymbal|woodblock|castanets|whip|ratchet|sleigh|maracas|cowbell|anvil/.test(s)) I('stand', local(p, -.52, .06, .7, Math.PI + .55)); else if (/snare|cymb|triang|tamb|tamtam|bass_drum/.test(s)) I('stand', local(p, -.5, .06, .75, Math.PI + .5)); else if (/glock|xylo|tubular/.test(s)) I('stand', local(p, .1, .12, 1.0, Math.PI)); else if (s === 'harp') I('stand', local(p, .55, 0, .75, Math.PI - .5)); else if (!/^(solo|choir|piano|celesta|organ|violin_solo)/.test(s)) I('stand', local(p, /trombone|tuba|contrab|bassoon/.test(s) ? -.3 : 0, -.05, s === 'trombone' ? .95 : .8, Math.PI));
+      const sd = standOf(s, i); if (sd) I('stand', local(sd.p, sd.x, sd.y, sd.z, sd.r));
     });
     // 指挥
     const cg = new T.Group(); cg.position.set(0, .206, 0); cg.rotation.y = Math.PI; this.group.add(cg); const cd = new Player('conductor', 1, metas.m2_lo, cg, this.mat); cd.key = 'm2'; cd.far = 'm2_lo'; cd.pos = { x: 0, y: .206, z: 0, rot: Math.PI }; cd.fin = FIN; cd.score([]); this.players.push(cd); this.conductor = cd; const cp = { x: 0, y: 0, z: 0, rot: Math.PI }; const Pd = local(cp, 0, 0, 0, Math.PI); I('podium', Pd); I('music_desk', local(cp, 0, .12, .78, Math.PI));
     for (const k in inst) { const a = inst[k], m = new T.InstancedMesh(a.geo || make(k, true), this.mat, a.length); a.forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); }
     // 整体强弱，给指挥和灯光参考
     const N = Math.ceil(P.duration * 10) + 20, lv = new Float32Array(N); for (const n of P.notes) { const w = n.v * Math.sqrt(n.w.length); for (let i = Math.floor(n.t * 10), e = Math.min(N - 1, (n.t + n.d) * 10); i < e; i++) lv[i] += w; } this.lv = lv.map(v => Math.min(1, v / 34)); this.P = P; this.beats = P.beats; this.sing = need.some(s => /choir/.test(s));
+    this.stands = (inst.stand || []).map(m => [m.elements[12], m.elements[14]]);
     this.ground = map(this.room, this.deck, list.map(([s, i]) => [s, seat(s, i)]).concat([['conductor', { x: 0, y: 0, z: 0, rot: Math.PI }]]), (inst.stand || []).map(m => [m.elements[12], m.elements[13], m.elements[14]]));
     this.upd(0, 1, true); this.lod(); return this.players.length;
   }
+  /** 台上先空着，等入场排好 */
+  vacate() { for (const p of this.players) p.entry = { wait: true }; }
+  /** 排好乐手入场：每人走哪扇门、哪条路、什么时候坐下。排好以后台上先空着；时间从负数走到 0，0 就是开演 */
+  async enter(rest) { this.leave(); const P = this.P, L = this.players.map(p => ({ s: p.section, i: p.no, p: p.pos })), E = await entrance(L, this.stands, map(this.room, this.deck, [], []), rest); if (this.P !== P) return null; E.A.forEach((q, i) => { this.players[i].entry = q; }); return this.ent = E; }
+  /** 入场结束或跳过：全部归位 */
+  leave() { this.ent = null; for (const p of this.players) if (p.entry) { p.entry = null; p.leaveWalk(); } for (const d of this.room.doors) d.open(0); }
   /** 观众入座（只做一次）；E 是乐曲总长，决定什么时候鼓掌 */
   async crowd(E) { this.aud?.dispose(); this.aud = null; this.aud = await audience(this.scene, this.room.seats, E); }
-  clear() { MO.stop(); for (const p of this.players) p.body.model.traverse(o => o.skeleton?.dispose()); this.group.traverse(o => o.isInstancedMesh && o.dispose()); this.group.clear(); this.players = []; this.focus = null; }
+  clear() { this.ent = null; this.room.doors.forEach(d => d.open(0)); MO.stop(); for (const p of this.players) p.body.model.traverse(o => o.skeleton?.dispose()); this.group.traverse(o => o.isInstancedMesh && o.dispose()); this.group.clear(); this.players = []; this.focus = null; }
   world(t) { return { beats: this.beats, level: this.lv?.[Math.max(0, Math.min(this.lv.length - 1, Math.floor(t * 10)))] || 0 }; }
   /** 更新动作：镜头外的不算，远处的隔帧算 */
   upd(t, dt, all) {
     this.fr++; const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse)), w = this.world(t), sp = new T.Sphere(); this.shown = 0;
     // 画面里显得小的人隔一两帧算一次；电脑忙不过来时把这条线拉近，先保证近处的人和帧数
     this.cs = (this.cs ?? 8) * .95 + (this.cpu || 8) * .05; const zm = Math.tan(this.cam.fov * Math.PI / 360) / .38 * Math.min(2.4, Math.max(1, this.cs / 9));
-    if (this.aud) this.aud.at(t, this.cam); this.players.forEach((p, i) => { sp.center.set(p.pos.x, p.pos.y + 1, p.pos.z); sp.radius = /piano|harp|timpani|double_bass|organ|marimba|vibra/.test(p.section) ? 2.6 : 1.25; const vis = all || f.intersectsSphere(sp); p.group.visible = vis; const was = p.was; p.was = vis; if (!vis) return; this.shown++; const d = p.dist = this.cam.position.distanceTo(sp.center), e = d * zm, k = all || !was ? 1 : e < 7 ? 1 : e < 14 ? 2 : 3; p.acc = (p.acc || 0) + dt; if (k > 1 && (this.fr + i) % k) return; p.update(t, p.acc, w); p.acc = 0; });
+    const En = this.ent, te = En ? t + En.M.end : 0; if (En) this.room.doors.forEach((d, i) => d.open(En.doors[i](te)));
+    if (this.aud) this.aud.at(t, En && this.greet ? { segs: this.greet, te } : null); this.players.forEach((p, i) => { const ew = p.entry ? poseAt(p.entry, te) : null; if (p.entry && !ew && !p.free) { p.group.visible = false; p.was = false; p.enter(null); return; } const at = ew && !ew.done && !p.free ? ew : p.pos; sp.center.set(at.x, p.pos.y + 1, at.z); sp.radius = /piano|harp|timpani|double_bass|organ|marimba|vibra/.test(p.section) ? 2.6 : 1.25; let vis = all || f.intersectsSphere(sp); if (p.free && ew && !ew.done) { sp.center.set(ew.x, p.pos.y + 1, ew.z); vis ||= f.intersectsSphere(sp); } p.group.visible = vis; const was = p.was; p.was = vis; if (!vis) return; this.shown++; const d = p.dist = this.cam.position.distanceTo(sp.center), e = d * zm, k = all || !was ? 1 : e < 7 ? 1 : e < 14 ? 2 : 3; p.acc = (p.acc || 0) + dt; if (k > 1 && (this.fr + i) % k) return; p.entry ? p.enter(ew, t, p.acc, w) : p.update(t, p.acc, w); p.acc = 0; });
   }
   /** 从某个机位看过去，画面里显得最大的几位 */
-  big(cam, n) { cam.updateMatrixWorld(true); const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), k = Math.tan(cam.fov * Math.PI / 360) / .38, sp = new T.Sphere(V(0, 0, 0), 1.5); return this.players.map(p => { sp.center.set(p.pos.x, p.pos.y + 1, p.pos.z); return [p, cam.position.distanceTo(sp.center) * k, f.intersectsSphere(sp)]; }).filter(x => x[2] && x[1] < 7.5).sort((x, y) => x[1] - y[1]).slice(0, n).map(x => x[0]); }
+  big(cam, n) { cam.updateMatrixWorld(true); const f = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)), k = Math.tan(cam.fov * Math.PI / 360) / .38, sp = new T.Sphere(V(0, 0, 0), 1.5); return this.players.filter(p => !p.entry || p.cur || p.group.visible && !p.free).map(p => { const c = p.cur || p.pos; sp.center.set(c.x, c.y + 1, c.z); return [p, cam.position.distanceTo(sp.center) * k, f.intersectsSphere(sp)]; }).filter(x => x[2] && x[1] < 7.5).sort((x, y) => x[1] - y[1]).slice(0, n).map(x => x[0]); }
   /** 离镜头近的几位换成高精度模型；next 是下一个镜头的相机，提前换好，切过去时不顿。一帧只换一位 */
   /** 每位弦乐手每一弓实际走的弓长相对常规弓长的倍数，交给声音那边 */
   arms() { const o = {}; for (const p of this.players) if (p.bp && p.stk) (o[p.section] ??= {})[p.no] = p.stk.map((s, i) => [s.a, +(p.bp[i]?.[2] ?? 1).toFixed(3)]); return o; }

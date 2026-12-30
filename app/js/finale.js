@@ -6,8 +6,13 @@ export const plan = E => ({ hold: E - 2.3, clap: E - .5, turn: E + 3.9, bow: E +
 /** 每位观众：t0 第一下的时刻，P 两下之间的平均间隔（真人平均约 0.25 秒，Repp 1987），w、ps 快慢的缓慢起伏，g 力气，kind 手型（掌心对掌心、斜着、手指打掌心），st 起立时刻（1e6 表示不站） */
 export function crowd(E, S = seatList()) { const T = plan(E); return S.map((s, i) => { const h = k => hash(i + 1, k), g1 = (h(1) + h(2) + h(3) - 1.5) * 1.15;
   let t0 = T.clap + 2.0 + g1 * .85; if (i % 211 === 17) t0 = T.clap + h(4) * .7; if (t0 < T.clap) t0 = T.clap + h(5) * 1.2; if (h(6) > .97) t0 += 2 + h(7) * 3;      // 先有几个人带头，一两秒内全场跟上，少数人慢半拍
-  const st = h(8) < .72 ? T.rise + 1.2 + 6.5 * h(9) ** .8 + Math.max(0, s[2] - 12) * .05 : 1e6; return { t0, P: .262 * (1 + (h(10) + h(11) - 1) * .3), w: .25 + .3 * h(12), ps: h(13) * 6.283, g: .5 + .9 * h(14) ** 1.5, kind: Math.floor(h(15) * 3), st }; }); }
+  const st = h(8) < .72 ? T.rise + 1.2 + 6.5 * h(9) ** .8 + Math.max(0, s[2] - 12) * .05 : 1e6; return { t0, P: .262 * (1 + (h(10) + h(11) - 1) * .3), w: .25 + .3 * h(12), ps: h(13) * 6.283, g: .5 + .9 * h(14) ** 1.5, kind: Math.floor(h(15) * 3), st, q: h(16) * 1.5 }; }); }
 /** 鼓掌的相位：整数时两掌合拢。片长只有三十来秒，直接用闭式，画面里的着色器写的是同一条式子 */
 export const phase = (c, t) => (t - c.t0) / c.P + .35 * (Math.sin(c.w * (t - c.t0) + c.ps) - Math.sin(c.ps));
 /** 某位观众到 t1 为止每一下合掌的时刻 */
 export function hits(c, t1) { const o = []; let t = c.t0; for (let k = 0; t < t1; k++) { t = c.t0 + k * c.P; for (let i = 0; i < 5; i++) t -= (phase(c, t) - k) * c.P / (1 + .35 * c.P * c.w * Math.cos(c.w * (t - c.t0) + c.ps)); if (t < t1) o.push(t); } return o; }
+
+/** 入场时的掌声：乐手走进来时一段，首席、独唱和指挥上场时一段。a 开始，b 该停下来（每人停的时刻差 q 秒） */
+export const greets = M => { const A = { a: M.one, b: Math.max(M.one + 5, Math.min(M.one + 13, M.cm - 2.5)), g: .62 }, B = { a: M.cm + 2, b: M.turn - .2, g: 1, up: M.cond + 1 }; return B.a - A.b < 4 ? [{ ...B, a: A.a }] : [A, B]; };
+/** 入场的时刻换算到谢幕掌声的时间上：同一位观众，同样的鼓掌方式 */
+export const greetTime = (E, s, t) => t - s.a + plan(E).clap + 1;
