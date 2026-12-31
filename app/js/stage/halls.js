@@ -33,14 +33,19 @@ function berlinSeats() {
 }
 const box = (w, back, rear, top, g) => [[1, 0, 0, w, g], [-1, 0, 0, w, g], [0, 0, 1, -back, g], [0, 0, -1, rear, g], [0, -1, 0, top, g]].map(([a, b, c, d, g]) => ({ n: [a, b, c], d, g }));      // 平面：n·p + d = 0，n 指向厅内
 const plane = (n, p, g) => { const l = Math.hypot(...n), m = n.map(v => v / l); return { n: m, d: -(m[0] * p[0] + m[1] * p[1] + m[2] * p[2]), g }; };
+// —— 乐手上场的门。x、z 门洞中心，n 从门洞指向舞台，w、h 门洞宽高，from 从哪里走来（门后的过道里，观众席看不到）；choir 是合唱团专用的门
+const both = L => L.flatMap(d => [d, { ...d, x: -d.x, n: [-d.n[0], d.n[1]], from: [-d.from[0], d.from[1]] }]);
+const EB = BLOCKS.find(b => b.id === 'E'), eDoor = (s, f) => { const [x, z] = EB.pt(0, s, -.68), [a, b] = EB.pt(0, f, 1.5); return { x, z, s, n: [-EB.m[0], -EB.m[1]], w: 1.4, h: 2.2, from: [a, b] }; };
 export const HALLS = {
   vienna: { key: 'vienna', zh: '维也纳金色大厅', sub: '维也纳音乐协会大厅，1870 年。窄长的鞋盒形，两边墙近，侧面反射来得早，声音厚而亮', hw: VI.hw, box: { w: 2 * VI.hw, h: VI.top - VI.floor, back: VI.back, rear: VI.rear, floor: VI.floor },
     ear: { x: 0, y: .25, z: 9.7 }, rt: 2, bands: [1.18, 1.13, 1.09, 1.02, 1, .9, .8, .48, .28], onset: .02, wet: 1, near: [.51, .41], planes: box(VI.hw, VI.back, VI.rear, VI.top, .8), seats: viennaSeats, start: { x: 4, z: 12, y: -1, yaw: 0 },
+    doors: both([{ x: VI.hw, z: -7.63, n: [-1, 0], w: 1.4, h: 2.35, from: [11.4, -5.6] }, { x: VI.hw, z: -1.99, n: [-1, 0], w: 1.4, h: 2.35, from: [11.4, -4.2] }, { x: VI.hw, z: -18.45, n: [-1, 0], w: .9, h: 2.35, from: [11.4, -16.6], choir: true }]),
     faces: [[[-5, .95, 3.4], [-3, -.1, 7.4], 38], [[-4.3, 1, 3.4], [-2.4, -.1, 7.4], 38]],
     cams: { 观众席: [[0, 1.5, 13.6], [0, 1.2, -7], 40], 楼上: [[-5.7, 6.9, 12.5], [0, .6, -7.5], 40], 楼厅后排: [[0, 8.1, 24.6], [0, 1.6, -9], 46], 管风琴: [[0, 6.2, -5], [0, 8.2, -21], 62] }, cam: p => { let [x, y, z] = p; if (Math.abs(x) > 5.8 && y > 3.4) x = Math.sign(x) * 5.7; return [Math.max(-9, Math.min(9, x)), Math.min(y, 14), Math.max(-18.4, Math.min(25.6, z))]; } },
   berlin: { key: 'berlin', zh: '柏林爱乐音乐厅', sub: '夏隆设计，1963 年。观众席像梯田一样围着乐队，顶棚高，近处的矮墙和吊着的反射板先把声音送回来，声音清楚开阔', hw: 12.4,
     ear: { x: .9, y: .5, z: 9.4 }, rt: 1.95, bands: [1.1, 1.05, .98, .95, 1, .92, .8, .47, .28], onset: .03, wet: .79, near: [.54, .4],
     planes: [plane([-1, 0, 0], [13, 0, 0], .62), plane([1, 0, 0], [-13, 0, 0], .62), plane([-1, -.12, .1], [26, 5, 0], .5), plane([1, -.12, .1], [-26, 5, 0], .5), plane([0, 0, 1], [0, 0, -19.6], .62), plane([0, -.05, -1], [0, 5, 31], .5), plane([0, -1, 0], [0, 12, 0], .5), plane([0, -1, -.3], [0, 17.2, 10], .6), plane([0, -1, .3], [0, 17.2, -14], .6)], seats: berlinSeats, start: { x: 5.2, z: 12.2, y: .9, yaw: 0 },
+    doors: both([eDoor(4.52, 6.6), eDoor(10.03, 7.9)]),
     faces: [[[-5.4, 1.3, 1.5], [-4, .2, 6.6], 38], [[-4.6, 1.3, 1.7], [-3.4, .2, 6.8], 38]],
     cams: { 观众席: [[.8, 2.3, 13.6], [0, 1.2, -7], 40], 楼上: [[-20, 9.4, 13.5], [0, .6, -6.5], 40], 乐队背后: [[1.2, 6.2, -21.6], [0, .6, 0], 52], 高处看全厅: [[0, 11.6, 29.5], [0, 1, -6], 56], 管风琴: [[1, 6.2, -2], [14.6, 9.6, -18], 58] }, cam: ([x, y, z]) => { if (Math.abs(x) < 8.5 && z > -13 && z < 3.6 && y > 11) y = 11; if (Math.abs(x) < 2.4 && z > 24) y = Math.max(y, 9.8); return [x, Math.min(y, 13), Math.max(-28, Math.min(32.5, z))]; } },
 };

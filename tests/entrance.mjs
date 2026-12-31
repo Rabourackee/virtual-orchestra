@@ -1,0 +1,20 @@
+// 入场检查用的：盖好厅、摆好座位、排出每个人的路线。casts.json 是曲库 98 份乐谱里所有不同的编制
+import { readFileSync } from 'fs'; import { register } from 'node:module'; import test from 'node:test'; import assert from 'node:assert/strict';
+const A = new URL('../app/', import.meta.url); register('data:text/javascript,' + encodeURIComponent(`const A=${JSON.stringify(A.href)};export const resolve=(s,c,n)=>s==='three'?n(A+'lib/three.module.js',c):s.startsWith('three/addons/')?n(A+'lib/addons/'+s.slice(13),c):n(s,c)`));
+const fake = new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : fake, set: () => true, apply: () => fake }); globalThis.document = { createElement: () => ({ getContext: () => fake }) };
+const J = p => import(new URL(p, A)), T = await J('lib/three.module.js'), { buildRoom } = await J('js/stage/room.js'), H = await J('js/stage/halls.js'), { map } = await J('js/stage/ground.js'), L = await J('js/stage/layout.js'), { Stage } = await J('js/stage/stage.js'), { entrance, poseAt } = await J('js/stage/entrance.js');
+export const casts = JSON.parse(readFileSync(new URL('casts.json', import.meta.url)));
+export function build(h) { H.setHall(h); const S = Object.create(Stage.prototype); S.group = new T.Group(); S.mat = new T.MeshStandardMaterial(); S.room = buildRoom(new T.Scene(), S.mat); return S; }
+export async function plan(S, c) { const seats = {}, l = []; for (const [s, v] of Object.entries(c)) { const [n, a] = Array.isArray(v) ? v : [v, Array.from({ length: v }, (_, i) => i + 1)]; seats[s] = n; for (const i of a) l.push([s, i]); }
+  L.arrange(seats); S.risers(l.some(([s]) => /choir/.test(s))); const st = []; for (const [s, i] of l) { const d = L.standOf(s, i); if (d) { const c = Math.cos(d.p.rot), n = Math.sin(d.p.rot); st.push([d.p.x + c * d.x + n * d.z, d.p.z - n * d.x + c * d.z]); } } const Q = l.map(([s, i]) => ({ s, i, p: L.seat(s, i) })); Q.push({ s: 'conductor', i: 1, p: { x: 0, y: .206, z: 0, rot: Math.PI } }); return entrance(Q, st, map(S.room, S.deck, [], [])); }
+/** 查一次入场：都到得了、不相撞、脚踩在地上、一步不跨太高太远。返回问题 */
+export function check(E) {
+  const bad = [], W = E.A.filter(q => q.T), n = q => q.s + q.i, st = { gap: 9, rise: 0, stride: 0, reach: 0, float: 0, end: E.M.end }, up = (k, v, q, t, lim) => { if (v > st[k]) st[k] = v; if (v > lim) bad.push(`${k} ${n(q)} ${v.toFixed(2)} @${t.toFixed(1)}`); };
+  for (const q of E.A) { if (!q.T) bad.push('没路 ' + n(q)); else if (q.soft) bad.push('挤过去 ' + n(q)); }
+  for (const q of W) { const F = [...q.T.F.l.map(f => ({ ...f, c: 'l' })), ...q.T.F.r.map(f => ({ ...f, c: 'r' }))].sort((a, b) => a.t1 - b.t1);
+    for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i]; if (a.t1 <= 0) continue; up('rise', Math.abs(a.y - b.y), q, b.t1, .38); up('stride', Math.hypot(a.x - b.x, a.z - b.z), q, b.t1, .8); } for (const f of F) { const h = [[0, 0], [.09, 0], [-.09, 0], [0, .09], [0, -.09]].map(([a, b]) => E.nav.height(f.x + a, f.z + b)).filter(v => v === v); up('float', h.length ? Math.min(...h.map(v => Math.abs(v - f.y))) : 9, q, f.t1, .03); }
+    for (let t = .6; t < q.T.turned; t += .05) { const w = poseAt(q, q.t0 + t); for (const c of 'lr') if (!w[c].k) up('reach', Math.hypot(w[c].x - w.x, w[c].z - w.z), q, t, .54); } }
+  for (let t = 0; t < E.M.end; t += .15) { const P = []; for (const q of W) { if (q.t0 > t) continue; const u = t - q.t0, go = u < q.T.walk, [x, z] = go ? q.T.pos(u) : q.T.pos(1e9); P.push([q, x, z, go]); } for (const [q, x, z, go] of P) if (go) for (const [o, a, b, g] of P) if (o !== q && (!g || n(o) > n(q))) { const d = Math.hypot(x - a, z - b); if (d < st.gap) st.gap = d; if (d < (g ? .5 : .33)) bad.push(`撞 ${n(q)}-${n(o)} ${d.toFixed(2)} @${t.toFixed(1)}`); } }
+  return { bad, st };
+}
+export const suite = h => test(h, async () => { const S = build(h), bad = []; for (const [f, c] of casts) { const r = check(await plan(S, c)); if (r.bad.length) bad.push(f + '：' + r.bad.length + ' 处，' + r.bad.slice(0, 4).join('；')); if (process.env.V) console.log(f, Object.entries(r.st).map(([k, v]) => k + ' ' + v.toFixed(2)).join('  ')); } assert.deepEqual(bad, []); });

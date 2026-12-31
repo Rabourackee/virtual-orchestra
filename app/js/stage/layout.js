@@ -82,3 +82,8 @@ export function ears(p, L = hall().ear) {
   const pan = Math.max(-1, Math.min(1, s * 1.7)), a = (pan + 1) * Math.PI / 4;
   return { l: Math.cos(a) * g, r: Math.sin(a) * g, dl: Math.round(Math.max(0, s) * 26), dr: Math.round(Math.max(0, -s) * 26), d, pre: Math.round((d - 8) / 343 * 48000) };
 }
+/** 谱架放在哪里：p 是参照的座位，x、y、z、r 是相对它的位置和转角。弦乐两人一架，记在单号那位名下 */
+export function standOf(s, i) { const p = seat(s, i), R = (p, x, y, z, r) => ({ p, x, y, z, r });
+  const desk = /^(violin1|violin2|viola|cello)$/.test(s); if (desk) { if (i % 2) { const q = seat(s, i + 1), mid = { x: (p.x + q.x) / 2, y: p.y, z: (p.z + q.z) / 2, rot: p.rot + Math.atan2(Math.sin(q.rot - p.rot), Math.cos(q.rot - p.rot)) / 2 }; return R(mid, 0, -.04, s === 'cello' ? 1.12 : .95, Math.PI); } } else if (s === 'double_bass') return R(p, -.42, .12, 1.0, Math.PI); else if (/timpani/.test(s)) return R(p, 0, .1, 1.3, Math.PI); else if (/harpsi/.test(s)) ; else if (/vibra|marimba|crotales/.test(s)) return R(p, .1, .14, 1.12, Math.PI); else if (/tenor_drum|sus_cymbal|woodblock|castanets|whip|ratchet|sleigh|maracas|cowbell|anvil/.test(s)) return R(p, -.52, .06, .7, Math.PI + .55); else if (/snare|cymb|triang|tamb|tamtam|bass_drum/.test(s)) return R(p, -.5, .06, .75, Math.PI + .5); else if (/glock|xylo|tubular/.test(s)) return R(p, .1, .12, 1.0, Math.PI); else if (s === 'harp') return R(p, .55, 0, .75, Math.PI - .5); else if (!/^(solo|choir|piano|celesta|organ|violin_solo)/.test(s)) return R(p, /trombone|tuba|contrab|bassoon/.test(s) ? -.3 : 0, -.05, s === 'trombone' ? .95 : .8, Math.PI);
+  return null;
+}

@@ -16,7 +16,8 @@ function merge(meta, face) {
   return { ...meta, scene: s, cells: mats.map(m => m.name) };
 }
 /** 载入人物，算出初始姿势数据。key 可以是 m1（近景）、m1_lo（远景）、m1_sing（远景但能张嘴） */
-export function loadPerson(key) {
+export function loadPerson(key) { const p = person(key); p.catch(() => { delete cache[key]; delete raws[key.replace(/_sing$/, '_lo')]; }); return p; }      // 下载失败不记住，下次再试
+function person(key) {
   if (/_(lo|sing)$/.test(key) && !cache[key]) { const k = key.replace(/_\w+$/, ''); return cache[key] = loadRaw(k + '_lo').then(m => merge(m, key.endsWith('sing'))); }
   return cache[key] ??= loadRaw(key);
 }
@@ -95,7 +96,7 @@ export class Body {
     // 关节轴：弯曲时下段朝 fwd 方向折
     const bend = pp.clone().negate(); pair(ra, fwd, da, bend, this.D[a]); pair(rb, fwd, db, bend, this.D[b]);
   }
-  leg(c, foot, pole, yaw = 0, pitch = 0) { const n = '_' + c; this.put('thigh' + n, 'pelvis'); this.limb('thigh' + n, 'calf' + n, 'foot' + n, foot, pole, this.meta.len.thigh, this.meta.len.calf, t3.set(0, 0, -1).clone()); this.D['foot' + n].setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')); this.put('ball' + n, 'foot' + n); this.D['ball' + n].copy(this.D['foot' + n]); }
+  leg(c, foot, pole, yaw = 0, pitch = 0) { const n = '_' + c; this.put('thigh' + n, 'pelvis'); this.limb('thigh' + n, 'calf' + n, 'foot' + n, foot, pole, this.meta.len.thigh, this.meta.len.calf, t3.set(0, 0, -1).clone()); this.D['foot' + n].setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')); this.put('ball' + n, 'foot' + n); pitch > 0 ? this.D['ball' + n].setFromAxisAngle(t3.set(0, 1, 0), yaw) : this.D['ball' + n].copy(this.D['foot' + n]); }
   /** 指尖相对手腕的位置（在手的 f,n,侧向 坐标里），curl 为每节弯曲角 */
   tip(c, curl, finger = 'middle') {
     const h = this.meta.hand[c], k = finger + curl.toFixed(2); if (h.tip[k]) return h.tip[k]; const R = this.meta.R, w = R['hand_' + c].P, p = R[`${finger}_01_${c}`].P.clone(), a = Q(); let prev = R[`${finger}_01_${c}`].P;

@@ -2,7 +2,7 @@
 
 上传 MusicXML 或 MIDI 总谱，由程序现场演奏：声音全部用物理模拟实时计算，不用录音采样；乐师的动作和声音来自同一份演奏数据。用 Three.js 显示，在本机浏览器里运行。可以选维也纳金色大厅或柏林爱乐音乐厅，也可以自己在厅里走动着听。
 
-运行：Windows 上装好 Node.js 和 Edge 或 Chrome，双击 `启动.bat`。
+运行：Windows 上装好 Node.js 和 Edge 或 Chrome，双击 `启动.bat`。Mac 上装好 Node.js 和 Chrome，双击 `启动.command`；如果系统不让打开，在“终端”里进到这个文件夹，运行 `node app/launch.mjs`。
 
 - 用法、结构和依据：[说明.md](说明.md)
 - 微调数值和处理方法：[处理方法.md](处理方法.md)
