@@ -11,7 +11,7 @@
     '自动运镜，谁是主角就拍谁': 'Automatic camera: follows whoever has the lead', '拖动画面就换成自己看：左键转动，滚轮远近，右键平移。点一位乐师可以靠近看。': 'Drag to take over the view: left button turns, wheel zooms, right button moves. Click a player to look closer.',
     声音跟着我走: 'Sound follows my position', '我戴着耳机（能听出前后）': 'I am wearing headphones (front and back can be told apart)', '自动运镜时，声音停在观众席前排，免得镜头一切就跳。': 'With the automatic camera, the sound stays in the front rows so it does not jump at every cut.',
     音量: 'Volume', 混响: 'Reverb', 画质: 'Quality', 自动: 'Automatic', 精细: 'High', 标准: 'Standard', 流畅: 'Light', 开演前乐手走进来入座: 'Players walk in before the piece', 有掌声: 'Applause', '把整首曲子存成 WAV': 'Save the piece as WAV',
-    开始演奏: 'Start playing', 自己走进去: 'Walk in', 先看看舞台: 'Look at the stage', 只听这个声部: 'Solo this section', 走近看: 'Look closer', 关闭: 'Close', 播放: 'Play', 暂停: 'Pause', 回到开头: 'Back to the start', 开头: 'Restart', 播放位置: 'Position', 走路摇杆: 'Walking pad', '松开鼠标，打开这份乐谱': 'Drop to open this score',
+    自己走进去: 'Walk in', 乐手名单: 'Players', 换一座音乐厅: 'Choose another hall', 只听这个声部: 'Solo this section', 走近看: 'Look closer', 关闭: 'Close', 播放: 'Play', 暂停: 'Pause', 回到开头: 'Back to the start', 开头: 'Restart', 播放位置: 'Position', 走路摇杆: 'Walking pad', '松开鼠标，打开这份乐谱': 'Drop to open this score',
     // 加载
     正在打开音乐厅: 'Opening the concert hall', '第一次打开要下载一些文件，请稍等……': 'The first visit downloads some files…', 加载进度: 'Loading progress', '没有打开，请检查网络后刷新页面。': 'This did not open. Check your connection and reload the page.',
     下载乐谱: 'Downloading the score', 通读总谱: 'Reading the score', 请乐手过来: 'Calling the players', 排练每个人的动作: 'Rehearsing every movement', '乐手入座，摆好乐器': 'Seating the players', 观众入场: 'Letting the audience in', 安排上场的路线: 'Planning the walk to the stage',
@@ -22,7 +22,7 @@
     '不是 MIDI 文件': 'Not a MIDI file', '不支持 SMPTE 计时的 MIDI': 'MIDI files with SMPTE timing are not supported', '这个 MIDI 里没有音符': 'There are no notes in this MIDI file', 压缩包里没有找到乐谱: 'There is no score inside the archive', '这个文件不是 MusicXML 总谱': 'This file is not a MusicXML score', 乐谱里没有任何声部: 'The score has no parts',
     '不是有效的 .mxl 压缩包': 'Not a valid .mxl archive', '.mxl 压缩包目录损坏': 'The .mxl archive is damaged', 'XML 不完整：CDATA 没有结束': 'The XML is incomplete: a CDATA block does not end', 'XML 不完整': 'The XML is incomplete', 'XML 不完整：文件可能被截断': 'The XML is incomplete: the file may be cut short', 舞台上放不下: 'There is not enough room on the stage', 掌声没有合成: 'The applause could not be made',
     // 入场和播放
-    跳过入场: 'Skip', '跳过入场，直接开演': 'Skip the entrance and start', 收起: 'Hide', 到齐: 'all here', 独奏: 'Solo', 静音: 'Mute', 恢复全体: 'Hear everyone', 指挥: 'Conductor', 主角: 'Lead', 应和: 'Answered by', 弦乐用弓: 'String bowing', 没有存成: 'Could not save', 合成出错: 'Sound error', 换厅没有成功: 'Could not change the hall', 声部出错: 'Section error', 未命名: 'unnamed', 管弦乐: 'Orchestra', 自己放进来的: 'My own scores',
+    跳过入场: 'Skip', 到齐: 'all here', 独奏: 'Solo', 静音: 'Mute', 恢复全体: 'Hear everyone', 指挥: 'Conductor', 主角: 'Lead', 应和: 'Answered by', 弦乐用弓: 'String bowing', 没有存成: 'Could not save', 合成出错: 'Sound error', 换厅没有成功: 'Could not change the hall', 声部出错: 'Section error', 未命名: 'unnamed', 管弦乐: 'Orchestra', 自己放进来的: 'My own scores',
     // 视角
     观众席: 'Stalls', 楼上: 'Balcony', 楼厅后排: 'Back balcony', 管风琴: 'Organ', 乐队背后: 'Behind the orchestra', 高处看全厅: 'High view of the hall', 乐团中间: 'Inside the orchestra', 俯瞰: 'From above', 指挥正面: 'Facing the conductor', 独唱: 'Vocal soloists',
     // 音乐厅
@@ -42,7 +42,7 @@
   const R = [
     [/^(.+) - 虚拟管弦乐团$/, '$1 - Virtual Orchestra'], [/^(.+?)( \d+\/\d+)?……$/, '$1$2…'], [/^第 (\d+) 乐章$/, 'Movement $1'], [/^第 (\d+) 交响曲$/, 'Symphony No. $1'], [/^勃兰登堡协奏曲第 (\d+) 号$/, 'Brandenburg Concerto No. $1'], [/^作品 ?(.+)$/, 'Op. $1'],
     [/^已打开。(.+)$/, 'Opened. $1'], [/^已打开。$/, 'Opened.'], [/^(\d+) 位乐手$/, '$1 players'], [/^(\d+) 位乐手和指挥就位$/, '$1 players and the conductor are in place'], [/^(?:这份乐谱)?打不开：(.+)$/, 'This score did not open: $1'],
-    [/^读完总谱，需要 (\d+) 位乐手，已入座 (\d+) 位$/, 'The score calls for $1 players. Seated: $2'], [/^读完总谱，需要 (\d+) 位乐手$/, 'The score calls for $1 players'], [/^(\d+) 位乐手都到了，请指挥上场$/, 'All $1 players are here. Now the conductor'],
+    [/^乐手入场，(\d+) 位里到了 (\d+) 位$/, 'Players coming in: $2 of $1 seated'], [/^这首曲子要 (\d+) 位乐手$/, 'This piece calls for $1 players'], [/^(\d+) 位乐手都到了，请指挥上场$/, 'All $1 players are here. Now the conductor'],
     [/^正在换到(.+)$/, 'Moving to: $1'], [/^按(.+?)(?:时期)?的风格演$/, 'played in $1 style'], [/^约 (\d+) 分 (\d+) 秒$/, 'about $1 min $2 s'], [/^第 (.+) 小节$/, 'Bar $1'], [/^(.+)（每分钟 (.+) 拍）$/, '$1 ($2 beats per minute)'],
     [/^正在合成 (\d+)%$/, 'Rendering $1%'], [/^已存到浏览器的下载文件夹，(\d+) MB。$/, 'Saved to your downloads folder, $1 MB.'], [/^这台电脑要先多算一会儿，免得中途断开：(\d+)%$/, 'This computer needs a head start so the music does not break off: $1%'], [/^正在准备声音 (\d+)%$/, 'Preparing the sound $1%'],
     [/^第 (\d+) 席$/, 'Chair $1'], [/^每秒 (\d+) 帧$/, '$1 frames per second'], [/^台上 (\d+) 人$/, '$1 on stage'], [/^声音已备好 (.+) 秒$/, 'sound ready for $1 s'], [/^认不出声部“(.+)”，按音域请(.+)来演$/, 'The part “$1” was not recognised; by its range it goes to: $2'], [/^打击乐声部“(.+)”里有认不出的乐器$/, 'The percussion part “$1” has an instrument that was not recognised'], [/^([^，；]+)由([^，；]+)代替$/, '$1: played on $2'],

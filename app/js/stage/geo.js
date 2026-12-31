@@ -1,6 +1,7 @@
 // 几何工具：所有乐器用同一种材质，颜色、金属度、粗糙度、木纹写在顶点里，一件乐器只画一次
-import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as T from '../../lib/three.core.js';
+/** 把几块网格接成一块（属性相同、都有索引） */
+function mergeGeometries(L) { const g = new T.BufferGeometry(), I = []; let o = 0; for (const q of L) { for (const i of q.index.array) I.push(i + o); o += q.attributes.position.count; } for (const k in L[0].attributes) { const w = L[0].attributes[k].itemSize, a = new Float32Array(o * w); let at = 0; for (const q of L) { a.set(q.attributes[k].array, at); at += q.attributes[k].array.length; } g.setAttribute(k, new T.BufferAttribute(a, w)); } g.setIndex(I); return g; }
 const c = (hex, metal, rough, grain = 0) => ({ c: new T.Color(hex), m: metal, r: rough, g: grain });
 export const MAT = {
   varnish: c(0x7a2f10, 0, .28, .5), varnish2: c(0x8c4417, 0, .3, .5), darkvarn: c(0x4a1c0b, 0, .3, .4), spruce: c(0xb4662a, 0, .3, .8), maple: c(0xc79a62, 0, .5, .5), ebony: c(0x0d0b0a, 0, .35, 0), pernambuco: c(0x5a1f0c, 0, .35, .3),

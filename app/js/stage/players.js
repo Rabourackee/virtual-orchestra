@@ -1,7 +1,7 @@
 // 乐师的演奏动作：由乐谱事件推算弓、指、呼吸、敲击，再用 rig.js 摆出姿势
 // 坐标：演奏者面朝 +z，+x 是其左手边，原点在座位中心地面
-import * as T from 'three';
-import { Body } from './rig.js';
+import * as T from '../../lib/three.core.js';
+import { Body } from './body.js';
 import { make } from './instruments.js';
 import { FIDDLE } from './inst_strings.js';
 import { TIMP, GLOCK, XYLO, CHIME, keyX } from './inst_perc.js';
@@ -12,6 +12,7 @@ const frame = (x, y) => { x = x.clone().normalize(); const z = x.clone().cross(y
 const I = new T.Quaternion(), hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const OPEN = { violin: [55, 62, 69, 76], viola: [48, 55, 62, 69], cello: [36, 43, 50, 57], double_bass: [28, 33, 38, 43] };
 const KIND = { violin1: 'violin', violin2: 'violin', violin_solo: 'violin', viola: 'viola', cello: 'cello', cello_solo: 'cello', double_bass: 'double_bass' };
+export const kindOf = s => KIND[s] || s, stands = s => STANDS.test(s);
 export const isSinger = s => /^(solo_|choir_)/.test(s);
 const STANDS = /^(solo_|choir_|violin_solo|timpani|bass_drum|snare|cymbals|triangle|tambourine|tamtam|glockenspiel|xylophone|tubular_bells|conductor|double_bass|sus_cymbal|tenor_drum|woodblock|castanets|whip|ratchet|sleigh_bells|maracas|cowbell|anvil|crotales|vibraphone|marimba)/;
 /** 弦乐：给每个音定弦、把位、手指、弓的起止 */
@@ -34,7 +35,7 @@ const mouthOf = (ly = '') => { const v = (ly.toLowerCase().match(/[aeiouyäöü�
 
 export class Player {
   constructor(section, no, meta, group, mat, opt = {}) {
-    Object.assign(this, { section, no, group, mat, opt }); this.body = new Body(meta); group.add(this.body.model); this.seed = hash(no * 7.3 + section.length * 3.1 + section.charCodeAt(0)); this.lag = (hash(no * 3.7 + 1) - .5) * .03; this.kind = KIND[section] || section; this.items = {}; this.stand = STANDS.test(section); this.s = {}; this.ev = [];
+    Object.assign(this, { section, no, group, mat, opt }); this.body = new Body(meta, opt.crew); group.add(this.body.model); this.seed = hash(no * 7.3 + section.length * 3.1 + section.charCodeAt(0)); this.lag = (hash(no * 3.7 + 1) - .5) * .03; this.kind = kindOf(section); this.items = {}; this.stand = STANDS.test(section); this.s = {}; this.ev = [];
     const m = (k, g) => { const o = new T.Mesh(make(g, true), mat); o.kindName = g; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = true; group.add(o); this.items[k] = o; return o; };
     const k = this.kind; if (FIDDLE[k]) { m('inst', k); m('bow', 'bow:' + k); } else if (/^(flute|piccolo|oboe|english_horn|clarinet|bass_clarinet|bassoon|contrabassoon|trumpet|trombone|horn|tuba|harp|piano|celesta|organ|timpani|bass_drum|snare|triangle|tamtam|glockenspiel|xylophone|tubular_bells|tambourine|saxophone|harpsichord|sus_cymbal|tenor_drum|woodblock|castanets|ratchet|sleigh_bells|cowbell|anvil|crotales|vibraphone|marimba)$/.test(k)) m('inst', k);
     if (k === 'whip') { m('cl', 'slat'); m('cr', 'slat'); } if (k === 'maracas') { m('cl', 'maraca'); m('cr', 'maraca'); } if (k === 'ratchet') m('cr', 'crank'); if (k === 'trumpet' || k === 'horn' || k === 'tuba') for (const i of k === 'tuba' ? [0, 1, 2, 3] : [0, 1, 2]) m('v' + i, k === 'horn' ? 'horn_lever' : 'trumpet_piston'); if (k === 'trombone') m('slide', 'trombone_slide'); if (k === 'cymbals') { m('cl', 'cymbal'); m('cr', 'cymbal'); }

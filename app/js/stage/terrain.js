@@ -18,6 +18,19 @@ export class Terrain {
   free(x, z, y) { const f = this.step(x, z, y); return f === null || this.wall(x, z, f) ? null : f; }
   /** 离 (x,z) 最近、能站的地方；y 给出大概在哪一层 */
   near(x, z, y, ok = () => true) { for (let r = 0; r < 14; r += .15) for (let a = 0, n = Math.max(1, Math.ceil(r * 12)); a < n; a++) { const p = x + Math.cos(a / n * 6.2832) * r, q = z + Math.sin(a / n * 6.2832) * r, i = this.idx(p, q); if (i < 0) continue; let b = null; this.L.forEach((L, k) => { if (!Number.isNaN(L[i]) && !this.B[k][i] && (b === null || Math.abs(L[i] - y) < Math.abs(b - y))) b = L[i]; }); if (b !== null && this.free(p, q, b) !== null && ok(p, q, b)) return { x: p, y: b, z: q }; } return null; }
+  /** 站在这里，身边一圈还有余地：座位之间的窄缝不算 */
+  roomy(x, z, y, r = .3) { for (let a = 0; a < 8; a++) if (this.step(x + Math.cos(a * .785) * r, z + Math.sin(a * .785) * r, y) === null) return false; return !this.wall(x, z, y, r); }
+  /** 从 s 起步，一路都有余地就能走到的所有格子（过道、楼梯、台前）：[x, z, y] 连着排。每张地图只算一次 */
+  lanes(s) {
+    if (this.lane) return this.lane; const o = this.lane = [], N = this.w * this.h, seen = new Uint8Array(N * 3); this.lit = new Uint8Array(N * 3); const st = this.near(s.x, s.z, s.y, (x, z, y) => this.roomy(x, z, y)); if (!st) return o; const at = i => [this.x0 + (i % this.w + .5) * C, this.z0 + (Math.floor(i / this.w) + .5) * C], Q = [[this.idx(st.x, st.z), st.y]];
+    while (Q.length) { const [i, y] = Q.pop(); for (const d of [1, -1, this.w, -this.w]) { const j = i + d; if (j < 0 || j >= N) continue; const [x, z] = at(j), f = this.step(x, z, y); if (f === null) continue; const k = this.L.findIndex(L => L[j] === f); if (k < 0 || seen[j * 3 + k]) continue; seen[j * 3 + k] = 1; if (!this.roomy(x, z, f)) continue; this.lit[j * 3 + k] = 1; o.push(x, z, f); Q.push([j, f]); } }
+    return o;
+  }
+  inLane(x, z, y) { const i = this.idx(x, z); return i >= 0 && this.L.some((L, k) => Math.abs(L[i] - y) < .05 && this.lit?.[i * 3 + k]); }
+  /** 朝乐团方向（左右偏一点也行）抬脚就能走出一米多：横在两排座位之间的通道不算 */
+  onward(x, z, y) { const r = Math.hypot(x, z + 3); if (r < 7) return true; const h = Math.atan2(-x, -3 - z); for (const a of [0, .3, -.3, .6, -.6, .9, -.9]) { let ok = true, v = y; for (let d = .3; ok && d < 1.6; d += .3) { const p = x + Math.sin(h + a) * d, q = z + Math.cos(h + a) * d, f = this.step(p, q, v); ok = f !== null && this.inLane(p, q, f); if (ok) v = f; } if (ok) return true; } return false; }
+  /** 走进大厅时落脚的地方：离 (x, z) 最近的过道或台前，从那里一定走得到乐团。y 是镜头脚下的高度；镜头悬在半空时宁可落到一楼，不落到楼上 */
+  land(x, z, y, s) { const A = this.lanes(s); if (A.length < 1500) return this.near(x, z, y); const F = this.fore ??= Array.from({ length: A.length / 3 }, (_, i) => this.onward(A[i * 3], A[i * 3 + 1], A[i * 3 + 2])); let b = -1, m = 1e9; for (let i = 0; i < A.length; i += 3) { if (!F[i / 3]) continue; const dy = Math.abs(A[i + 2] - y), q = Math.hypot(A[i] - x, A[i + 1] - z) + dy * .7 + (A[i + 2] > 3 && dy > 1 ? 8 : 0); if (q < m) { m = q; b = i; } } return b < 0 ? this.near(x, z, y) : { x: A[b], y: A[b + 2], z: A[b + 1] }; }
   /** 某处最高的地面（给镜头避让用） */
   tops(x, z) { const i = this.idx(x, z); return i < 0 ? [] : this.L.map(L => L[i]).filter(v => !Number.isNaN(v)).sort((a, b) => a - b); }
 }

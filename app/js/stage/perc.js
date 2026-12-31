@@ -1,5 +1,5 @@
 // 打击乐、键盘、竖琴：每一下敲击、每一次触键都取自声音程序里的真实时刻；先通读全曲安排左右手和手指，再落实成动作
-import * as T from 'three'; import { TIMP, GLOCK, XYLO, CHIME, keyX, KEYB, isBlack, keyMesh } from './inst_perc.js'; import { VIBE, MARIMBA, CROT } from './inst_extra.js';
+import * as T from '../../lib/three.core.js'; import { TIMP, GLOCK, XYLO, CHIME, keyX, KEYB, isBlack, keyMesh } from './inst_perc.js'; import { VIBE, MARIMBA, CROT } from './inst_extra.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), I = new T.Quaternion(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const frame = (x, y) => { x = x.clone().normalize(); const z = x.clone().cross(y).normalize(), yy = z.clone().cross(x); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, yy, z)); };
 const find = (a, t, k = 't') => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m][k] <= t ? l = m + 1 : h = m; } return l - 1; };

@@ -1,17 +1,19 @@
 // 按声音程序导出的数据演奏：弦乐、木管、铜管、定音鼓。装到 players.js 的 Player 上
 // 坐标：演奏者面朝 +z，+x 是其左手边
-import * as T from 'three'; import { FIDDLE } from './inst_strings.js'; import { TIMP } from './inst_perc.js'; import { mat } from './geo.js'; import { SAX } from './inst_extra.js'; import { STK } from './perc.js'; import { fingerPlan, bowPlan, fingering, valves, NAT, KEYS, BKEYS } from './technique.js';
+import * as T from '../../lib/three.core.js'; import { FIDDLE } from './inst_strings.js'; import { TIMP } from './inst_perc.js'; import { mat } from './geo.js'; import { SAX } from './inst_extra.js'; import { STK } from './perc.js'; import { fingerPlan, bowPlan, fingering, valves, NAT, KEYS, BKEYS } from './technique.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const frame = (x, y) => { x = x.clone().normalize(); const z = x.clone().cross(y).normalize(), yy = z.clone().cross(x); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, yy, z)); };
 const find = (a, t, k = 't') => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m][k] <= t ? l = m + 1 : h = m; } return l - 1; };
 const NF = ['1', '2', '3', '4'], HK = { piccolo: 'flute', english_horn: 'oboe' };
 /** 动作数据：由声音程序里的同一批“乐师”在后台线程算出。音符、弓次、敲击时刻一次给全，弓速等细节一段一段补 */
-export const MO = { hz: 125, n: 0, players: {}, data: {}, W: [], id: 0,
-  load(jobs, dur, n = 4, on) { let fin = 0; this.stop(); const id = ++this.id; this.players = {}; this.data = {}; this.left = 1; const w = j => /viol|cello|bass$/.test(j.s) ? 30 : 1, bins = Array.from({ length: Math.min(n, jobs.length) }, () => ({ w: 0, jobs: [] })); for (const j of [...jobs].sort((a, b) => w(b) - w(a))) { const q = bins.reduce((a, b) => b.w < a.w ? b : a); q.w += w(j); q.jobs.push(j); } this.left = bins.length;
-    return Promise.all(bins.map(q => new Promise((ok, no) => { const k = new Worker(new URL('../audio/motion.worker.js', import.meta.url), { type: 'module' }); this.W.push(k); k.onerror = e => no(new Error(e.message)); k.onmessage = ({ data: m }) => { if (m.id !== this.id) return; if (m.op === 'rec') { Object.assign(this.players, m.all); this.n = m.n; ok(); on?.(++fin / bins.length); } else if (m.op === 'seg') for (const [p, v] of m.out) this.fill(p, m.i0, v); else if (m.op === 'done') { k.terminate(); this.left--; } }; k.postMessage({ op: 'load', id, dur, jobs: q.jobs }); }))); },
+export const MO = { hz: 125, n: 0, players: {}, data: {}, W: [], id: 0, seg: 0, whole: false,
+  load(jobs, dur, n = 4, on, ports) { let fin = 0; this.stop(); const id = ++this.id; this.players = {}; this.data = {}; this.left = 1; this.seg = 0; const w = j => /viol|cello|bass$/.test(j.s) ? 30 : 1, bins = Array.from({ length: Math.min(n, jobs.length) }, () => ({ w: 0, jobs: [] })); for (const j of [...jobs].sort((a, b) => w(b) - w(a))) { const q = bins.reduce((a, b) => b.w < a.w ? b : a); q.w += w(j); q.jobs.push(j); } this.left = bins.length;
+    return Promise.all(bins.map(q => new Promise((ok, no) => { const k = new Worker(new URL('../audio/motion.worker.js', import.meta.url), { type: 'module' }); this.W.push(k); k.onerror = e => no(new Error(e.message)); k.onmessage = ({ data: m }) => { if (m.id !== this.id) return; if (m.op === 'rec') { Object.assign(this.players, m.all); this.n = m.n; ok(); on?.(++fin / bins.length); } else if (m.op === 'seg') for (const [p, v] of m.out) this.fill(p, m.i0, v); else if (m.op === 'done') { k.terminate(); this.left--; } }; const pt = ports?.(id) || []; k.postMessage({ op: 'load', id, dur, jobs: q.jobs, ports: pt, ahead: this.whole ? 1e9 : 2 }, pt); }))); },
   of(id) { const n = this.n; return this.data[id] ??= { vel: new Int16Array(n), bet: new Uint8Array(n), cen: new Int8Array(n), frc: new Uint8Array(n), cum: new Float32Array(n + 1), sgn: new Float32Array(n + 1) }; },
   fill(id, i0, v) { const D = this.of(id); for (const k of ['vel', 'bet', 'cen', 'frc']) D[k].set(v[k], i0); for (let i = i0; i < this.n; i++) { D.cum[i + 1] = D.cum[i] + Math.abs(D.vel[i]); D.sgn[i + 1] = D.sgn[i] + D.vel[i]; } },
-  from(t) { for (const w of this.W) w.postMessage({ op: 'from', t }); }, stop() { for (const w of this.W) w.terminate(); this.W = []; } };
+  /** 播到哪了：每过 20 秒告诉后台往下算一段 */
+  at(t) { const s = Math.max(0, Math.floor(t / 20)); if (s !== this.seg) this.from(t); },
+  from(t) { this.seg = Math.max(0, Math.floor(t / 20)); for (const w of this.W) w.postMessage({ op: 'from', t }); }, stop() { for (const w of this.W) w.terminate(); this.W = []; } };
 
 export const PLAY = {
   /** 接上声音里这位乐师的数据 */
@@ -83,10 +85,10 @@ export const PLAY = {
     const Tg = [bx(.03, .0165 * H, .0085), bx(.004, .0105 * H, .0115), bx(-.018, .0105 * H, .0115), bx(-.041, .0275 * H + .012 * tip, .001)], th = bx(-.004, .0125 * H, -.0085);
     if (o.ix) Tg[0].lerp(o.ix[0], o.ix[1]);   // 拨弦：弓握在手心，食指伸出去拨
     const F = sd > 0 ? bv(.30 - wr * .75, -.5, .78) : bv(.2 - wr * .6, -.42, .88), N = sd > 0 ? bv(.18, -.84, -.5) : bv(.14, -.87, -.46);
-    this.fR = this.body.fit('r', Tg, [1.2, 1.4, 1.2, .7], F, N, sd > 0 ? V(-1, -.95 + a * -.7, -.12) : V(-1, .05 + a, -.2), { ref: o.ref, key: this.kind + 'R', nat: [.35, .8], th, lim: .95, maxAlign: .5 });
+    this.fR = this.body.fit('r', Tg, [1.2, 1.4, 1.2, .7], F, N, sd > 0 ? V(-1, -.95 + a * -.7, -.12) : V(-1, .05 + a, -.2), { ref: o.ref, probe: o.probe, again: o.again, key: this.kind + 'R', nat: [.35, .8], th, lim: .95, maxAlign: .5 });
   },
   probeBow(q, p, g, K, sd) {     // 先试这位乐手的手臂能把弓拉到多远，再安排全曲的弓段
-    const H = { violin: 1, viola: 1.1, cello: 1.2, double_bass: 1.35 }[this.kind]; const oks = []; let hi = .96, lo = .03; for (const st of [0, 1, 2, 3]) { let ok = .4; for (let s = .4; s <= .961; s += .03) { const B = this.bowPose(q, g, K, sd, st, s, 0, K.sl * .09, 0); this.body.put('clavicle_r', 'spine_03'); this.body.put('upperarm_r', 'clavicle_r'); this.gripBow(B.Q, B.P(p), s, B.a, sd, H); if (this.body.missLR.r < .006) ok = s; else break; } hi = Math.min(hi, ok); oks.push(ok); }
+    const H = { violin: 1, viola: 1.1, cello: 1.2, double_bass: 1.35 }[this.kind]; const oks = []; let hi = .96, lo = .03; for (const st of [0, 1, 2, 3]) { let ok = .4; for (let s = .4; s <= .961; s += .03) { const B = this.bowPose(q, g, K, sd, st, s, 0, K.sl * .09, 0); this.body.put('clavicle_r', 'spine_03'); this.body.put('upperarm_r', 'clavicle_r'); this.gripBow(B.Q, B.P(p), s, B.a, sd, H, { probe: true }); if (this.body.missLR.r < .006) ok = s; else break; } hi = Math.min(hi, ok); oks.push(ok); }
     this.hiS = hi; this.oks = oks; this.bp = bowPlan(this.stk, this.kind, this.items.bow.geometry.userData.L, lo + .02, Math.max(.5, hi - .07));
   },
   /** 从姿势 A 转到 B：转过去的方向一旦选定就不再改，B 自己在动时也不会中途换边 */
@@ -98,9 +100,9 @@ export const PLAY = {
     const hip = sd > 0 ? V(-.2, mix(.7, .95, this.sv), mix(.24, .3, this.sv)) : V(-.36, mix(.68, .9, this.sv), mix(.3, .34, this.sv)), Qr = sd > 0 ? frame(V(.3, .55, .78), V(-.3, .7, -.5)) : frame(V(.12, -.5, .85), V(0, .85, .5)), w = ease(r); if (!this.stand) hip.add(V(-.05, 0, .2).multiplyScalar(Math.sin(this.sv * Math.PI))); let ix = null, Qb = this.turn('bq', Qr, B.Q, w, c.dt), Pb = hip.lerp(B.P(p), w);
     if (pz > .01) { const j = find(this.ev, t), a = this.ev[j], n = this.ev[j + 1], pk = a?.art === 'pizz' ? Math.exp(-(t - a.t) * 9) : 0, pre = n?.art === 'pizz' ? ease(1 - (n.t - t) / .12) : 0, S = g.strings[Math.round(st)], sp = S[0].clone().lerp(S[1], .3), pc = loc(sp.x, sp.y + .004 + pk * .022 + (1 - pre) * (1 - pk) * .012, sp.z + sd * pk * .02), Q2 = q.clone().multiply(frame(V(.05, .6, -sd * .75), V(0, .75, sd * .6))), P2 = pc.clone().sub(V(.03, -.03 * H, .045).applyQuaternion(Q2)); Qb.slerp(Q2, pz); Pb.lerp(P2, pz);
       ix = [pc, pz]; }
-    const D0 = b.D.clavicle_r.clone(), U0 = b.P.upperarm_r.clone(); this.gripBow(Qb, Pb, s, B.a, sd, H);
-    for (let k = 0; k < 5 && w > .98 && pz < .01 && b.missLR.r > .0015; k++) { const sl = b.missLR.r * 1.15 / B.L; s = Math.max(.03, s - sl); Pb = this.bowPose(q, g, K, sd, st, s, B0.lift, dist, tilt * r).P(p); b.D.clavicle_r.copy(D0); b.P.upperarm_r.copy(U0); this.gripBow(Qb, Pb, s, B.a, sd, H); }   // 手臂伸直了还差一点，弓就少拉一点，手不离弓、弓不离弦
-    if (pz <= .01) this.dsl = B0.s - s; b.D.clavicle_r.copy(D0); b.P.upperarm_r.copy(U0); this.gripBow(Qb, Pb, s, B.a, sd, H, { ref: [Qb, Pb, 26], ix }); if (pz > .5) this.bow.on = false; this.bow.s = s; this.place('bow', Qb, Pb); if (w < .98) this.items.bow.position.addScaledVector(b.miss, -(1 - w));   // 拉弦时弓永远在弦上
+    const D0 = b.D.clavicle_r.clone(), U0 = b.P.upperarm_r.clone(); this.gripBow(Qb, Pb, s, B.a, sd, H, { probe: true });
+    for (let k = 0; k < 5 && w > .98 && pz < .01 && b.missLR.r > .0015; k++) { const sl = b.missLR.r * 1.15 / B.L; s = Math.max(.03, s - sl); Pb = this.bowPose(q, g, K, sd, st, s, B0.lift, dist, tilt * r).P(p); b.D.clavicle_r.copy(D0); b.P.upperarm_r.copy(U0); this.gripBow(Qb, Pb, s, B.a, sd, H, { probe: true }); }   // 手臂伸直了还差一点，弓就少拉一点，手不离弓、弓不离弦
+    if (pz <= .01) this.dsl = B0.s - s; if (ix) { b.D.clavicle_r.copy(D0); b.P.upperarm_r.copy(U0); } this.gripBow(Qb, Pb, s, B.a, sd, H, { ref: [Qb, Pb, 26], ix, again: !ix }); if (pz > .5) this.bow.on = false; this.bow.s = s; this.place('bow', Qb, Pb); if (w < .98) this.items.bow.position.addScaledVector(b.miss, -(1 - w));   // 拉弦时弓永远在弦上
   },
   do_fiddle(c) {
     const { N, dt, t } = c, b = this.body, K = FIDDLE[this.kind], g = this.items.inst.geometry.userData, r = this.sm('rd', N.ready, dt, 5), gz = this.gaze(c), en = c.e; if (!this.mo) return;

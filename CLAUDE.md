@@ -17,7 +17,11 @@
 
 ## 改动时
 
-- 每一帧都会跑的代码（`app/js/stage`）里少建新对象，手指反解一帧要做几千次。
+- 每一帧都会跑的代码（`app/js/stage`）里少建新对象，手指反解一帧要做几千次。改 `body.js` 的算式时，拿同一段乐谱新旧各算一遍，逐个数比对。
+- `players.js`、`play.js`、`perc.js`、`body.js`、`geo.js` 和乐器文件也在 `pose.worker.js` 里跑：不能碰 `document`、`window`，`three` 要从 `../../lib/three.core.js` 引入（线程里没有 importmap）。钢琴、钢片琴、管风琴、羽管键琴的乐手留在主线程，因为琴键是单独的网格。
+- 压在画面上的面板不要用 `backdrop-filter`：画面每帧都在变，毛玻璃每帧要多花约 10 毫秒。
+- 笔记本连续满载会发热降频，所以看总耗电，不只看主线程：活挪到后台线程也一样发热。平时听不见、看不见的东西要停掉，不要只调成零。
+- 走路的落脚点由 `terrain.js` 的 `land` 挑，只落在能一路走到乐团的过道上；改座位或地面后跑 `tests/walk.test.mjs`。
 - 加载的步骤有变，`app/js/loading.js` 里的步骤也要跟着改，进度按真做完的份数报。
 - 改完跑全部测试：`node --test tests/*.test.mjs`。画面和帧率要在有显卡的电脑上看。
 - 动手前先 `git fetch`，不要 force push，同一个分支可能有别人也在改。
