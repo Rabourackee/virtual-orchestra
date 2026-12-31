@@ -16,7 +16,8 @@ function merge(meta, face) {
   return { ...meta, scene: s, cells: mats.map(m => m.name) };
 }
 /** 载入人物，算出初始姿势数据。key 可以是 m1（近景）、m1_lo（远景）、m1_sing（远景但能张嘴） */
-export function loadPerson(key) {
+export function loadPerson(key) { const p = person(key); p.catch(() => { delete cache[key]; delete raws[key.replace(/_sing$/, '_lo')]; }); return p; }      // 下载失败不记住，下次再试
+function person(key) {
   if (/_(lo|sing)$/.test(key) && !cache[key]) { const k = key.replace(/_\w+$/, ''); return cache[key] = loadRaw(k + '_lo').then(m => merge(m, key.endsWith('sing'))); }
   return cache[key] ??= loadRaw(key);
 }

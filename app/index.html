@@ -1,5 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>虚拟管弦乐团</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head><body>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><script src="js/lang.js"></script><title>虚拟管弦乐团</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head><body>
 <canvas id="c"></canvas>
+<div id="load" class="boot"><div><h2>虚拟管弦乐团</h2><p id="ln">正在打开音乐厅</p><div id="lt" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100"><i id="lb"></i></div><p class="hint"><span id="ls" role="status">第一次打开要下载一些文件，请稍等……</span><span id="lp"></span></p></div></div>
 <header><h1>虚拟管弦乐团</h1><p id="title">选一首乐谱，或把 MusicXML、MIDI 文件拖进窗口</p></header>
 <nav id="tabs"><button data-p="lib">乐谱</button><button data-p="plan">演奏方案</button><button data-p="mix">声部</button><button data-p="cam">视角</button><button data-p="set">设置</button></nav>
 <aside id="lib" class="panel"><h2>乐谱</h2><label class="open">打开自己的乐谱<input type="file" id="file" accept=".mxl,.musicxml,.xml,.mid,.midi,.pdf"></label><input id="q" type="search" placeholder="找作曲家或曲名" aria-label="找作曲家或曲名"><div id="list"></div></aside>
@@ -11,4 +12,4 @@
 <div id="card" hidden><b id="cn"></b><span id="cs"></span><div class="row"><button id="csolo">只听这个声部</button><button id="cgo">走近看</button><button id="cx" aria-label="关闭">关闭</button></div></div>
 <footer><button id="play" aria-label="播放">播放</button><button id="stop" aria-label="回到开头">开头</button><span id="t0">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="播放位置"><span id="t1">0:00</span><span id="who"></span><span id="bar"></span></footer>
 <div id="stick" hidden aria-label="走路摇杆"><i></i></div><div id="msg" role="status"></div><div id="drop">松开鼠标，打开这份乐谱</div>
-<script type="module" src="js/main.js"></script></body></html>
+<script type="module" src="js/main.js" onerror="document.querySelector('#ls').textContent='没有打开，请检查网络后刷新页面。'"></script></body></html>
