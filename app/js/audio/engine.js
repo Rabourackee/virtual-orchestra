@@ -37,7 +37,12 @@ export class Engine {
   ready() { let r = 1e9; const end = Math.ceil((this.P.duration + 3 - this.base) / .5); for (const s of this.secs) { let k = this.sent[s]; while (this.buf[s].has(k)) k++; r = Math.min(r, k >= end ? 1e9 : k); } return this.base + r * .5 - this.now(); }   // 已备好的秒数
   now() { return this.playing ? Math.max(this.base, this.ctx.currentTime - this.t0) : this.time; }
   /** 听到的时间（扣掉声卡延迟），给画面用 */
-  heard() { return this.playing ? this.now() - (this.ctx.outputLatency || .02) : this.time; }
+  /** 声卡的时钟一格一格走（一格约 21 毫秒，比一帧长），直接拿来定画面，人就走走停停。每帧调一次：按屏幕的时间匀着往前走，再慢慢向声卡的时钟靠拢 */
+  beat(ms) { const c = this.ctx; if (!c) return; const dt = Math.max(0, ms - (this.ms0 ?? ms)) / 1000; this.ms0 = ms; if (c.state !== 'running') { this.ct = undefined; return; } const L = c.outputLatency || .02; if (this.ct === undefined) { this.ct = c.currentTime; this.lat = L; return; } this.ct += dt; const d = c.currentTime - this.ct, k = 1 - Math.exp(-dt * 1.2); if (Math.abs(d) > .08) { this.ct = c.currentTime; this.lat = L; } else { this.ct += d * k; this.lat += (L - this.lat) * k; } }
+  /** 匀过的声卡时钟；声卡没开时是 null */
+  clock() { return this.ctx?.state === 'running' ? this.ct ?? this.ctx.currentTime : null; }
+  /** 此刻耳朵听到的是乐曲的哪一刻，画面按它摆 */
+  heard() { return this.playing ? Math.max(this.base, (this.clock() ?? this.ctx.currentTime) - this.t0) - (this.lat ?? .02) : this.time; }
   pack(A) { const q = this.ctx.createBuffer(A.length, CH, SR); A.forEach((a, i) => q.copyToChannel(a, i)); return q; }
   /** 耳朵跟着镜头走；follow 为假时坐在观众席前排 */
   listen(L, f, u, follow) { this.ear = [L, f, u, follow]; this.walk?.move(L, f, u, follow, s => this.level(s), this.reverb); }

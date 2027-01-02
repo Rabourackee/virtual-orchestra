@@ -1,6 +1,6 @@
 // 加载页面：现在在做哪一步、整个走到哪里了。进度按每一步真做完的份数算，不是假动画
 /** 每一步：[说明, 大约占多少时间] */
-const STEP = { fetch: ['下载乐谱', 4], read: ['通读总谱', 8], people: ['请乐手过来', 30], motion: ['排练每个人的动作', 20], seat: ['乐手入座，摆好乐器', 12], crowd: ['观众入场', 18], route: ['安排上场的路线', 8] };
+const STEP = { fetch: ['下载乐谱', 4], read: ['通读总谱', 8], people: ['请乐手过来', 30], motion: ['排练每个人的动作', 20], seat: ['乐手入座，摆好乐器', 12], crowd: ['观众入场', 18], route: ['安排上场的路线', 8], light: ['调好灯光', 12] };
 const $ = s => document.querySelector(s), wait = () => new Promise(r => setTimeout(r));
 export const LOAD = {
   on: false, log: [],

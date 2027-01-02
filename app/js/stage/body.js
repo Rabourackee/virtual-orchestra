@@ -16,8 +16,10 @@ export const pack = m => ({ key: m.key, order: m.order, joint: m.joint, H: m.H, 
 export const unpack = o => complete({ ...o, mouth: V().fromArray(o.mouth), eye: V().fromArray(o.eye), R: Object.fromEntries(o.order.map(n => { const [p, q, par] = o.R[n], qq = Q().fromArray(q); return [n, { P: V().fromArray(p), Q: qq, par, qi: qq.clone().invert() }]; })) });
 export { complete };
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), t5 = V(), t6 = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new T.Matrix4(), m2 = new T.Matrix4();
+// 骨头名字一律用这里写好的，不在每帧里现拼（'hand_' + c）：现拼的名字每次都是新字符串，浏览器优化好的代码认不出，会一再作废重编，白占将近半个核
+const key = s => Object.keys({ [s]: 0 })[0], LR = b => ({ l: key(b + '_l'), r: key(b + '_r') }), [HAND, UPPERARM, LOWERARM, CLAVICLE, THIGH, CALF, FOOT, BALL] = ['hand', 'upperarm', 'lowerarm', 'clavicle', 'thigh', 'calf', 'foot', 'ball'].map(LR);
 /** 手指反解每帧要做几千次，所以骨头名字和“弯多少、指尖离指根多远”都先列成表。solve：在表里二分到一小格，再在格里插值两次；f(p) 是弯曲 p 时的距离平方，越弯越近 */
-const BONE = Object.fromEntries(['l', 'r'].map(c => [c, Object.fromEntries([...FING, 'thumb'].map(g => [g, [1, 2, 3].map(j => `${g}_0${j}_${c}`)]))])), TN = 64;
+const BONE = Object.fromEntries(['l', 'r'].map(c => [c, Object.fromEntries([...FING, 'thumb'].map(g => [g, [1, 2, 3].map(j => key(`${g}_0${j}_${c}`))]))])), TN = 64;
 function table(f, lo, hi) { const t = new Float64Array(TN + 1); for (let i = 0; i <= TN; i++) t[i] = f(lo + (hi - lo) * i / TN); return { f, lo, h: (hi - lo) / TN, t }; }
 function solve(q, L2) { const { f, lo, h, t } = q; let a = 0, b = TN; while (b - a > 1) { const m = (a + b) >> 1; t[m] > L2 ? a = m : b = m; } if (t[a] <= L2) return lo + a * h; if (t[b] > L2) return lo + b * h;
   let x0 = lo + a * h, x1 = x0 + h, y0 = t[a] - L2, y1 = t[b] - L2, x = x0; for (let k = 0; k < 2; k++) { x = x0 + (x1 - x0) * y0 / (y0 - y1); const y = f(x) - L2; if (y > 0) { x0 = x; y0 = y; } else { x1 = x; y1 = y; } } return x0 + (x1 - x0) * y0 / (y0 - y1); }
@@ -64,7 +66,7 @@ function oppose(q, side, dx, dy, dz) { const [s0, s1, s2] = q.s, A = q.ax ??= s1
   const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x); S.g = g; S.qx = qx; S.qy = qy; S.qz = qz; S.qw = r; S.x = x + r * tx + qy * tz - qz * ty; S.y = y + r * ty + qz * tx - qx * tz; S.z = z + r * tz + qx * ty - qy * tx; }
 export class Body {
   /** crew：交给 crew.js 和全团一起画，这里只留一个空的位置节点 */
-  constructor(meta, crew) { this.meta = meta; this.crew = crew; this.D = {}; this.P = {}; for (const n of meta.order) { this.D[n] = Q(); this.P[n] = meta.R[n].P.clone(); } this.model = null; this.setModel(meta); }
+  constructor(meta, crew) { this.meta = meta; this.crew = crew; this.D = {}; this.P = {}; this.missLR = { l: 0, r: 0 }; for (const n of meta.order) { this.D[n] = Q(); this.P[n] = meta.R[n].P.clone(); } this.model = null; this.setModel(meta); }
   /** 换成近景或远景模型（骨架相同） */
   setModel(meta) { if (this.crew) { this.look = meta; if (!this.model) { this.model = new T.Group(); this.crew.add(this); } return this.model; } const old = this.model; this.model = Body.clone(meta.scene); this.bones = {}; this.morphs = []; this.look = meta; this.model.traverse(o => { if (o.isBone) this.bones[o.name] = o; if (o.isMesh && o.morphTargetInfluences) this.morphs.push(o); }); if (old?.parent) { this.model.position.copy(old.position); this.model.quaternion.copy(old.quaternion); old.parent.add(this.model); old.parent.remove(old); old.traverse(o => o.skeleton?.dispose()); } return this.model; }
   morph(n, v) { if (this.crew) return this.crew.morph(this, n, v); for (const m of this.morphs) { const k = m.morphTargetDictionary[n]; if (k !== undefined) m.morphTargetInfluences[k] = v; } }
@@ -74,7 +76,7 @@ export class Body {
     const { lean = 0, twist = 0, side = 0, tilt = 0, yaw = 0, pitch = 0, roll = 0, shrug = 0, shL = 0, shR = 0 } = o, E = new T.Euler(0, 0, 0, 'YXZ'), D = this.D;
     this.P.pelvis.copy(pelvis); D.pelvis.setFromEuler(E.set(tilt, twist * .15, 0));
     for (const [n, par, k] of [['spine_01', 'pelvis', .4], ['spine_02', 'spine_01', .75], ['spine_03', 'spine_02', 1]]) { this.put(n, par); D[n].setFromEuler(E.set(tilt * (1 - k) + lean * k, twist * k, side * k)); }
-    for (const [c, s, a] of [['l', 1, shL], ['r', -1, shR]]) { this.put('clavicle_' + c, 'spine_03'); D['clavicle_' + c].copy(D.spine_03).multiply(q1.setFromEuler(E.set(0, -s * a * .8, s * (shrug + a * .3)))); this.put('upperarm_' + c, 'clavicle_' + c); }
+    for (const [c, s, a] of [['l', 1, shL], ['r', -1, shR]]) { this.put(CLAVICLE[c], 'spine_03'); D[CLAVICLE[c]].copy(D.spine_03).multiply(q1.setFromEuler(E.set(0, -s * a * .8, s * (shrug + a * .3)))); this.put(UPPERARM[c], CLAVICLE[c]); }
     this.put('neck_01', 'spine_03'); D.neck_01.setFromEuler(E.set(lean * .5 + pitch * .45, twist * .6 + yaw * .45, side * .4 + roll * .4)); this.put('head', 'neck_01'); D.head.setFromEuler(E.set(pitch, twist * .3 + yaw, roll));
   }
   point(name, off, out) { return out.copy(off).applyQuaternion(this.D[name]).add(this.P[name]); }
@@ -90,60 +92,60 @@ export class Body {
     // 关节轴：弯曲时下段朝 fwd 方向折
     t1.set(-EL[0], -EL[1], -EL[2]); basis(t2.copy(P[b]).sub(P[a]), t1, m2); this.D[a].setFromRotationMatrix(m2.multiply(K[0])); basis(t2.copy(P[c]).sub(P[b]), t1, m2); this.D[b].setFromRotationMatrix(m2.multiply(K[1]));
   }
-  leg(c, foot, pole, yaw = 0, pitch = 0) { const n = '_' + c; this.put('thigh' + n, 'pelvis'); this.limb('thigh' + n, 'calf' + n, 'foot' + n, foot, pole, this.meta.len.thigh, this.meta.len.calf, BACK); this.D['foot' + n].setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')); this.put('ball' + n, 'foot' + n); pitch > 0 ? this.D['ball' + n].setFromAxisAngle(t3.set(0, 1, 0), yaw) : this.D['ball' + n].copy(this.D['foot' + n]); }
+  leg(c, foot, pole, yaw = 0, pitch = 0) { this.put(THIGH[c], 'pelvis'); this.limb(THIGH[c], CALF[c], FOOT[c], foot, pole, this.meta.len.thigh, this.meta.len.calf, BACK); this.D[FOOT[c]].setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')); this.put(BALL[c], FOOT[c]); pitch > 0 ? this.D[BALL[c]].setFromAxisAngle(t3.set(0, 1, 0), yaw) : this.D[BALL[c]].copy(this.D[FOOT[c]]); }
   /** 指尖相对手腕的位置（在手的 f,n,侧向 坐标里），curl 为每节弯曲角 */
   tip(c, curl, finger = 'middle') {
-    const h = this.meta.hand[c], k = finger + Math.round(curl * 100); if (h.tip[k]) return h.tip[k]; const R = this.meta.R, w = R['hand_' + c].P, p = R[`${finger}_01_${c}`].P.clone(), a = Q(); let prev = R[`${finger}_01_${c}`].P;
+    const h = this.meta.hand[c], k = finger + Math.round(curl * 100); if (h.tip[k]) return h.tip[k]; const R = this.meta.R, w = R[HAND[c]].P, p = R[`${finger}_01_${c}`].P.clone(), a = Q(); let prev = R[`${finger}_01_${c}`].P;
     for (let j = 1; j <= 3; j++) { a.setFromAxisAngle(h.ax, curl * j * (j === 3 ? .9 : 1)); const cur = R[`${finger}_0${j}_${c}`].P, nx = j < 3 ? R[`${finger}_0${j + 1}_${c}`].P.clone() : cur.clone().addScaledVector(cur.clone().sub(prev), .95); p.add(nx.sub(cur).applyQuaternion(a)); prev = cur; }
     return h.tip[k] = p.sub(w).applyQuaternion(h.Bi);
   }
   /** 手臂：f 手指方向，n 掌心方向，at 接触点；grip: 'palm' 掌心握住 / 指尖弯曲度数。返回手腕位置 */
   arm(c, at, f, n, pole, o = {}) {
-    const h = this.meta.hand[c], D = this.D, F = f.clone().normalize(), N = n.clone().addScaledVector(F, -n.dot(F)).normalize(), off = o.palm ? new T.Vector3(.082, .03, 0) : this.tip(c, o.curl ?? .5, o.finger), LIM = o.lim ?? 1.0, sh = this.P['upperarm_' + c], cl = 'clavicle_' + c, w = V(), fa = V(), mx = (this.meta.len.upperarm + this.meta.len.lowerarm) * .97; let HQ;
+    const h = this.meta.hand[c], D = this.D, F = f.clone().normalize(), N = n.clone().addScaledVector(F, -n.dot(F)).normalize(), off = o.palm ? new T.Vector3(.082, .03, 0) : this.tip(c, o.curl ?? .5, o.finger), LIM = o.lim ?? 1.0, sh = this.P[UPPERARM[c]], cl = CLAVICLE[c], w = V(), fa = V(), mx = (this.meta.len.upperarm + this.meta.len.lowerarm) * .97; let HQ;
     // 手腕弯曲不超过人能做到的角度：超过时把手往前臂方向转，指尖仍留在接触点
     for (let k = 0; k < 6; k++) {
-      HQ = pair(h.f, h.n, F, N, D['hand_' + c]); w.copy(at).addScaledVector(F, -off.x).addScaledVector(N, -off.y).addScaledVector(F.clone().cross(N), -off.z);
-      if (k === 1) { const dist = w.distanceTo(sh); if (dist > mx) { const r = Math.min(.3, (dist - mx) * 5), dir = w.clone().sub(this.P[cl]).normalize(), cur = sh.clone().sub(this.P[cl]).normalize(); q1.setFromUnitVectors(cur, dir); q2.identity().slerp(q1, r); D[cl].premultiply(q2); this.put('upperarm_' + c, cl); } }   // 够不着时肩膀跟过去
-      this.limb('upperarm_' + c, 'lowerarm_' + c, 'hand_' + c, w, pole, this.meta.len.upperarm, this.meta.len.lowerarm, FWD); if (k === 5) break;
-      fa.copy(this.P['hand_' + c]).sub(this.P['lowerarm_' + c]).normalize(); const an = fa.angleTo(F); if (an > LIM) { const x = fa.clone().cross(F).normalize(), d = -(an - LIM) * .8; F.applyAxisAngle(x, d); N.applyAxisAngle(x, d); } else if (k > 0) break;
+      HQ = pair(h.f, h.n, F, N, D[HAND[c]]); w.copy(at).addScaledVector(F, -off.x).addScaledVector(N, -off.y).addScaledVector(F.clone().cross(N), -off.z);
+      if (k === 1) { const dist = w.distanceTo(sh); if (dist > mx) { const r = Math.min(.3, (dist - mx) * 5), dir = w.clone().sub(this.P[cl]).normalize(), cur = sh.clone().sub(this.P[cl]).normalize(); q1.setFromUnitVectors(cur, dir); q2.identity().slerp(q1, r); D[cl].premultiply(q2); this.put(UPPERARM[c], cl); } }   // 够不着时肩膀跟过去
+      this.limb(UPPERARM[c], LOWERARM[c], HAND[c], w, pole, this.meta.len.upperarm, this.meta.len.lowerarm, FWD); if (k === 5) break;
+      fa.copy(this.P[HAND[c]]).sub(this.P[LOWERARM[c]]).normalize(); const an = fa.angleTo(F); if (an > LIM) { const x = fa.clone().cross(F).normalize(), d = -(an - LIM) * .8; F.applyAxisAngle(x, d); N.applyAxisAngle(x, d); } else if (k > 0) break;
     }
-    this.miss = w.sub(this.P['hand_' + c]); (this.missLR ??= {})[c] = this.miss.length();
+    this.miss = w.sub(this.P[HAND[c]]); (this.missLR ??= {})[c] = this.miss.length();
     // 前臂跟着手转一部分
-    const ax = this.P['hand_' + c].clone().sub(this.P['lowerarm_' + c]).normalize(); q1.copy(D['lowerarm_' + c]).invert().premultiply(HQ); const tw = 2 * Math.atan2(q1.x * ax.x + q1.y * ax.y + q1.z * ax.z, q1.w); let a = Math.atan2(Math.sin(tw), Math.cos(tw)); D['lowerarm_' + c].premultiply(q2.setFromAxisAngle(ax, a * .5));
-    this.fingers(c, o.curls ?? [o.curl ?? .5, o.curl ?? .5, o.curl ?? .5, o.curl ?? .5], o.thumb ?? .35, o.spread ?? 0); return this.P['hand_' + c];
+    const ax = this.P[HAND[c]].clone().sub(this.P[LOWERARM[c]]).normalize(); q1.copy(D[LOWERARM[c]]).invert().premultiply(HQ); const tw = 2 * Math.atan2(q1.x * ax.x + q1.y * ax.y + q1.z * ax.z, q1.w); let a = Math.atan2(Math.sin(tw), Math.cos(tw)); D[LOWERARM[c]].premultiply(q2.setFromAxisAngle(ax, a * .5));
+    this.fingers(c, o.curls ?? [o.curl ?? .5, o.curl ?? .5, o.curl ?? .5, o.curl ?? .5], o.thumb ?? .35, o.spread ?? 0); return this.P[HAND[c]];
   }
   fingers(c, curls, thumb, spread) {
-    const h = this.meta.hand[c], H = 'hand_' + c, D = this.D;
+    const h = this.meta.hand[c], H = HAND[c], D = this.D;
     FING.forEach((g, i) => { let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c][g][j - 1]; this.put(n, par); q1.setFromAxisAngle(h.ax, curls[i] * j * (j === 3 ? .9 : 1)); if (spread) q1.premultiply(q3.setFromAxisAngle(h.n, (1.5 - i) * spread * (c === 'l' ? 1 : -1))); D[n].copy(D[H]).multiply(q1); par = n; } });
     let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; }
   }
   // ———— 按指尖位置摆手：给出每根手指该碰到的点，先放好手掌，再逐根手指反解关节 ————
   /** 手的尺寸（手坐标 f,n,侧）：掌指关节位置和三节长度 */
-  dims(c) { const h = this.meta.hand[c]; if (h.dim) return h.dim; const R = this.meta.R, w = R['hand_' + c].P, L = p => p.clone().sub(w).applyQuaternion(h.Bi), o = { f: [], th: null };
+  dims(c) { const h = this.meta.hand[c]; if (h.dim) return h.dim; const R = this.meta.R, w = R[HAND[c]].P, L = p => p.clone().sub(w).applyQuaternion(h.Bi), o = { f: [], th: null };
     for (const g of [...FING, 'thumb']) { const a = L(R[`${g}_01_${c}`].P), b = L(R[`${g}_02_${c}`].P), d = L(R[`${g}_03_${c}`].P), s1 = b.clone().sub(a), s2 = d.clone().sub(b), s3 = s2.clone().multiplyScalar(g === 'thumb' ? .8 : .88); const q = { B: a, s: [s1, s2, s3] }; g === 'thumb' ? o.th = q : o.f.push(q); }
     return h.dim = o; }
   chain(q, p, out) { let x = 0, y = 0, z = 0, a = 0; q.s.forEach((s, i) => { a = i === 0 ? 0 : i === 1 ? p : p * 1.62; const co = Math.cos(a), si = Math.sin(a); x += s.x * co - s.y * si; y += s.x * si + s.y * co; z += s.z; }); return out.set(x, y, z); }
   /** 自然弯曲时四个指尖在手坐标里的位置 */
   natural(c, m, p) { const h = this.meta.hand[c], k = 1e6 + Math.round(m * 100) * 1000 + Math.round(p * 100); return h.tip[k] ??= this.dims(c).f.map(q => { const v = this.chain(q, p, V()); return v.applyAxisAngle(new T.Vector3(0, 0, 1), m).add(q.B); }); }
   /** 手此刻的位置和朝向，准备逐根手指反解 */
-  grasp(c) { const D = this.D['hand_' + c]; H4[0] = D.x; H4[1] = D.y; H4[2] = D.z; H4[3] = D.w; toHand(this.meta.hand[c].Bi, H4); }
+  grasp(c) { const D = this.D[HAND[c]]; H4[0] = D.x; H4[1] = D.y; H4[2] = D.z; H4[3] = D.w; toHand(this.meta.hand[c].Bi, H4); }
   /** 指尖实际位置（世界），返回离目标多远 */
-  tipAt(c, i, B, target) { const p = this.P['hand_' + c], x = B.x + S.x, y = B.y + S.y, z = B.z + S.z, e = ((this.ft ??= {})[c] ??= [])[i] ??= V(); e.set(p.x + M[0] * x + M[3] * y + M[6] * z, p.y + M[1] * x + M[4] * y + M[7] * z, p.z + M[2] * x + M[5] * y + M[8] * z); return e.distanceTo(target); }
-  aim(c, q, target, go) { const p = this.P['hand_' + c], x = target.x - p.x, y = target.y - p.y, z = target.z - p.z; go(M[0] * x + M[1] * y + M[2] * z - q.B.x, M[3] * x + M[4] * y + M[5] * z - q.B.y, M[6] * x + M[7] * y + M[8] * z - q.B.z); }
+  tipAt(c, i, B, target) { const p = this.P[HAND[c]], x = B.x + S.x, y = B.y + S.y, z = B.z + S.z, e = ((this.ft ??= {})[c] ??= [])[i] ??= V(); e.set(p.x + M[0] * x + M[3] * y + M[6] * z, p.y + M[1] * x + M[4] * y + M[7] * z, p.z + M[2] * x + M[5] * y + M[8] * z); return e.distanceTo(target); }
+  aim(c, q, target, go) { const p = this.P[HAND[c]], x = target.x - p.x, y = target.y - p.y, z = target.z - p.z; go(M[0] * x + M[1] * y + M[2] * z - q.B.x, M[3] * x + M[4] * y + M[5] * z - q.B.y, M[6] * x + M[7] * y + M[8] * z - q.B.z); }
   finger(c, i, target, ready) {
-    const h = this.meta.hand[c], q = this.dims(c).f[i], H = 'hand_' + c, D = this.D; if (!ready) this.grasp(c); this.aim(c, q, target, (x, y, z) => bend(q, x, y, z)); const { a, m, p } = S;
+    const h = this.meta.hand[c], q = this.dims(c).f[i], H = HAND[c], D = this.D; if (!ready) this.grasp(c); this.aim(c, q, target, (x, y, z) => bend(q, x, y, z)); const { a, m, p } = S;
     let par = H; const B = BONE[c][FING[i]]; q3.copy(D[H]).multiply(q1.setFromAxisAngle(h.n, a)); for (let j = 1; j <= 3; j++) { const n = B[j - 1]; this.put(n, par); D[n].copy(q3).multiply(q2.setFromAxisAngle(h.ax, m + (j > 1 ? p : 0) + (j > 2 ? p * .62 : 0))); par = n; }
     return this.tipAt(c, i, q.B, target);
   }
   thumb(c, target, ready) {
-    const h = this.meta.hand[c], dm = this.dims(c), q = dm.th, H = 'hand_' + c, D = this.D; if (!ready) this.grasp(c); this.aim(c, q, target, (x, y, z) => oppose(q, Math.sign(dm.f[3].B.z - dm.f[0].B.z), x, y, z)); const { g } = S;
+    const h = this.meta.hand[c], dm = this.dims(c), q = dm.th, H = HAND[c], D = this.D; if (!ready) this.grasp(c); this.aim(c, q, target, (x, y, z) => oppose(q, Math.sign(dm.f[3].B.z - dm.f[0].B.z), x, y, z)); const { g } = S;
     // 手坐标里转 Rb，再换回模型坐标：D = 手 · B⁻¹ · Rb · 弯曲 · B
     q3.copy(D[H]).multiply(q.Bv ??= h.Bi.clone().invert()).multiply(q1.set(S.qx, S.qy, S.qz, S.qw)); let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); D[n].copy(q3); if (j > 1) D[n].multiply(q2.setFromAxisAngle(q.ax, j === 2 ? g : g * 2.1)); D[n].multiply(h.Bi); par = n; }
     return this.tipAt(c, 4, q.B, target);
   }
   /** T 四个指尖目标，W 权重，F 手指方向，N 掌心方向；th 拇指目标。o.probe：只想知道手臂够不够得着（missLR），不摆手指；o.again：目标和刚才试探的一样，接着用那次的结果 */
   fit(c, Tg, W, F, N, pole, o = {}) {
-    const h = this.meta.hand[c], D = this.D, P = this.P, H = 'hand_' + c, up = 'upperarm_' + c, lo = 'lowerarm_' + c, cl = 'clavicle_' + c, tn = TUNE[o.key], [m, p] = tn ? [tn[3], tn[4]] : o.nat || [.45, .75], nt = this.natural(c, m, p), dm = this.dims(c), LU = this.meta.len.upperarm, LL = this.meta.len.lowerarm, LIM = o.lim ?? 1.0, cosL = Math.cos(LIM), sh = P[up], PH = P[H], PL = P[lo], hf = h.f;
+    const h = this.meta.hand[c], D = this.D, P = this.P, H = HAND[c], up = UPPERARM[c], lo = LOWERARM[c], cl = CLAVICLE[c], tn = TUNE[o.key], [m, p] = tn ? [tn[3], tn[4]] : o.nat || [.45, .75], nt = this.natural(c, m, p), dm = this.dims(c), LU = this.meta.len.upperarm, LL = this.meta.len.lowerarm, LIM = o.lim ?? 1.0, cosL = Math.cos(LIM), sh = P[up], PH = P[H], PL = P[lo], hf = h.f, L = c === 'l';      // 左右手的结果放在固定的两个位置（L ? .l : .r）。写成 [c] 的话，浏览器刚优化好的代码会一再作废重编
     let wx, wy, wz; if (o.again) [wx, wy, wz] = this.sol; else {
     const HQ = pair(h.f, h.n, F, t3.copy(N).addScaledVector(F, -N.dot(F) / F.lengthSq()), q2); if (tn) HQ.multiply((h.tn ??= {})[o.key] ??= h.Bi.clone().invert().multiply(Q().setFromEuler(new T.Euler(tn[0], tn[1], tn[2]))).multiply(h.Bi)); H4[0] = HQ.x; H4[1] = HQ.y; H4[2] = HQ.z; H4[3] = HQ.w; toHand(h.Bi, H4);
     { const x = nt[3].x - nt[0].x, y = nt[3].y - nt[0].y, z = nt[3].z - nt[0].z; t1.set(M[0] * x + M[3] * y + M[6] * z, M[1] * x + M[4] * y + M[7] * z, M[2] * x + M[5] * y + M[8] * z).normalize(); t2.copy(Tg[3]).sub(Tg[0]).normalize(); q1.setFromUnitVectors(t1, t2); const an = 2 * Math.acos(Math.min(1, Math.abs(q1.w))), k = Math.min(o.align ?? 1, (o.maxAlign ?? .8) / Math.max(an, 1e-3)), l = Math.sqrt(q1.x * q1.x + q1.y * q1.y + q1.z * q1.z); if (l > 1e-9) spin(q1.x / l, q1.y / l, q1.z / l, an * k); }
@@ -165,15 +167,15 @@ export class Body {
       const g = .8 / Math.max(I, 1e-5); ox *= g; oy *= g; oz *= g; const ol = Math.sqrt(ox * ox + oy * oy + oz * oz), an = Math.min(.25, ol); let vx = wx - cx, vy = wy - cy, vz = wz - cz;
       if (an > 1e-4) { ox /= ol; oy /= ol; oz /= ol; spin(ox, oy, oz, an); const c = Math.cos(an), s = Math.sin(an), d = (ox * vx + oy * vy + oz * vz) * (1 - c), a = vx * c + (oy * vz - oz * vy) * s + ox * d, b = vy * c + (oz * vx - ox * vz) * s + oy * d; vz = vz * c + (ox * vy - oy * vx) * s + oz * d; vx = a; vy = b; }
       wx = cx + vx + (qx - cx) * 1.05; wy = cy + vy + (qy - cy) * 1.05; wz = cz + vz + (qz - cz) * 1.05; this.reach(up, lo, H, wx, wy, wz, pole, LU, LL); wrist(1); } }
-    const w = t4w.set(wx, wy, wz), G = o.again ? D[H] : D[H].set(H4[0], H4[1], H4[2], H4[3]); if (o.probe) { this.sol = [wx, wy, wz]; (this.missLR ??= {})[c] = w.distanceTo(PH); return null; }
+    const w = t4w.set(wx, wy, wz), G = o.again ? D[H] : D[H].set(H4[0], H4[1], H4[2], H4[3]); if (o.probe) { this.sol = [wx, wy, wz]; const e = w.distanceTo(PH), ms = this.missLR; L ? ms.l = e : ms.r = e; return null; }
     if (o.ref) {   // 手掌相对乐器（或弓、槌）的位置和朝向不允许突变：按约 30 毫秒的惯性跟过去，再让手指自己够准
-      const [rq, rp, rate] = o.ref, qi = rq.clone().invert(), lq = qi.clone().multiply(G), lp = PH.clone().sub(rp).applyQuaternion(qi), m = (this.pf ??= {})[c], dt = this.dt ?? 1; if (m && dt < .1) { const a1 = 1 - Math.exp(-dt * (rate || 32)); m.v.lerp(t1.copy(lp).sub(m.p), a1); m.p.lerp(lp, a1); m.q.slerp(lq, a1); } else this.pf[c] = { q: lq, p: lp, v: V() };
-      const n = this.pf[c]; G.copy(rq).multiply(n.q); w.copy(n.p).applyQuaternion(rq).add(rp); }
+      const [rq, rp, rate] = o.ref, qi = rq.clone().invert(), lq = qi.clone().multiply(G), lp = PH.clone().sub(rp).applyQuaternion(qi), pf = this.pf ??= { l: null, r: null }, m = L ? pf.l : pf.r, dt = this.dt ?? 1; if (m && dt < .1) { const a1 = 1 - Math.exp(-dt * (rate || 32)); m.v.lerp(t1.copy(lp).sub(m.p), a1); m.p.lerp(lp, a1); m.q.slerp(lq, a1); } else { const k = { q: lq, p: lp, v: V() }; L ? pf.l = k : pf.r = k; }
+      const n = L ? pf.l : pf.r; G.copy(rq).multiply(n.q); w.copy(n.p).applyQuaternion(rq).add(rp); }
     this.limb(up, lo, H, w, pole, LU, LL, FWD); this.grasp(c); const f = [0, 1, 2, 3].map(i => this.finger(c, i, Tg[i], true)); if (o.th) f.push(this.thumb(c, o.th, true));
-    this.miss = w.clone().sub(PH); (this.missLR ??= {})[c] = this.miss.length(); { const base = D[lo]; t1.copy(PH).sub(PL).normalize(); q1.copy(base).invert().premultiply(G); const tw = 2 * Math.atan2(q1.x * t1.x + q1.y * t1.y + q1.z * t1.z, q1.w); base.premultiply(q2.setFromAxisAngle(t1, Math.atan2(Math.sin(tw), Math.cos(tw)) * .5)); }
-    if (!o.th) { this.thumbRest(c, o.thumb ?? .35); f.push(0); } (this.fm ??= {})[c] = f; return f;
+    this.miss = w.clone().sub(PH); { const e = this.miss.length(), ms = this.missLR; L ? ms.l = e : ms.r = e; } { const base = L ? D.lowerarm_l : D.lowerarm_r; t1.copy(PH).sub(PL).normalize(); q1.copy(base).invert().premultiply(G); const tw = 2 * Math.atan2(q1.x * t1.x + q1.y * t1.y + q1.z * t1.z, q1.w); base.premultiply(q2.setFromAxisAngle(t1, Math.atan2(Math.sin(tw), Math.cos(tw)) * .5)); }
+    if (!o.th) { this.thumbRest(c, o.thumb ?? .35); f.push(0); } const fm = this.fm ??= { l: null, r: null }; L ? fm.l = f : fm.r = f; return f;
   }
-  thumbRest(c, thumb) { const h = this.meta.hand[c], H = 'hand_' + c, D = this.D; let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; } }
+  thumbRest(c, thumb) { const h = this.meta.hand[c], H = HAND[c], D = this.D; let par = H; for (let j = 1; j <= 3; j++) { const n = BONE[c].thumb[j - 1]; this.put(n, par); q1.setFromAxisAngle(h.f, (c === 'l' ? 1 : -1) * thumb * .9).multiply(q3.setFromAxisAngle(h.ax, thumb * .35 * (j - 1))); D[n].copy(D[H]).multiply(q1); par = n; } }
   /** 把算好的姿势写进模型骨头 */
   apply() {
     if (this.crew) return this.crew.write(this);

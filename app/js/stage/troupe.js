@@ -26,10 +26,16 @@ export class Troupe {
     w.busy = false; w.A = m.A; w.t = m.t; w.fresh = m.op === 'frame'; for (let k = 0, o = 0; k < m.n; k++, o += SIZE) w.P[m.A[o]].take(m.A, o); }
   arms() { const o = {}; for (const w of this.W) for (const s in w.arms) o[s] = { ...o[s], ...w.arms[s] }; return o; }
   /** 这一帧：先看上次要的那一刻和现在差多少，把提前量调准 */
-  begin(t) { for (const w of this.W) if (w.fresh) { w.fresh = false; const d = t - w.t; if (Math.abs(d) < .15) w.lead = Math.max(0, Math.min(.08, w.lead + d * .15)); } }
-  /** 要某位乐手的姿势；dt 是离上次算他过了多久，ew(提前量) 给出入场中的站姿 */
-  want(p, dt, ew) { const [w, j] = p.slot; if (w.busy) return false; w.q.push([j, dt, ew ? ew(w.lead) : undefined]); return true; }
+  begin(t) { this.t = t; for (const w of this.W) if (w.fresh) { w.fresh = false; const d = t - w.t; if (Math.abs(d) < .15) w.lead = Math.max(0, Math.min(.08, w.lead + d * .15)); } }
+  /** 要某位乐手的姿势；dt 是离上次算他过了多久 */
+  want(p, dt) { const [w, j] = p.slot; if (w.busy) return false; w.q.push([j, dt]); return true; }
+  /** 入场时的姿势：动作是排好的、变化平缓，所以每人每秒精算 30 次（坐定了 15 次），每一帧再在前后两次之间取中间的样子，省一半以上的计算。
+   *  p.la、p.lb 是手里两次精算的时刻；要的那一刻超过了 lb，就往前再算一次。画面外的人、或者画面慢得隔一次还不够时，直接算那一刻 */
+  walk(p, i, vis, ew, done) {
+    const [w, j] = p.slot; if (w.busy) return; const t = this.t + w.lead, st = done && this.t < -4 ? 1 / 15 : 1 / 30, b = p.lb ?? -1e9, K = []; if (!vis || t - b >= st) { if (t !== b) K.push([t, Math.min(1, Math.max(.001, t - b)), ew(w.lead)]); p.la = p.lb = t; }
+    else if (b < t) { const s = p.la < b ? st : Math.max(t - b, st * (1 + i % 4) / 4); p.la = b; p.lb = b + s; K.push([p.lb, s, ew(p.lb - this.t)]); }      // 第一步长短不一，大家错开，不挤在同一帧
+    w.q.push([j, K, p.lb > p.la ? Math.max(0, (t - p.la) / (p.lb - p.la)) : 1]); }
   send(t, level) { for (const w of this.W) if (w.q.length) { w.busy = true; const A = w.A || new Float32Array(w.L.length * SIZE); w.A = null; w.k.postMessage({ op: 'frame', id: this.id, t: t + w.lead, level, q: w.q, A }, [A.buffer]); w.q = []; } }
-  leave() { for (const w of this.W) w.k.postMessage({ op: 'leave' }); }
+  leave() { for (const w of this.W) { for (const p of w.P) p.la = p.lb = undefined; w.k.postMessage({ op: 'leave' }); } }
   clear() { this.id = -1; for (const w of this.W) { w.P = w.L = []; w.q = []; w.A = null; } }
 }

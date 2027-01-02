@@ -14,7 +14,7 @@
     自己走进去: 'Walk in', 乐手名单: 'Players', 换一座音乐厅: 'Choose another hall', 只听这个声部: 'Solo this section', 走近看: 'Look closer', 关闭: 'Close', 播放: 'Play', 暂停: 'Pause', 回到开头: 'Back to the start', 开头: 'Restart', 播放位置: 'Position', 走路摇杆: 'Walking pad', '松开鼠标，打开这份乐谱': 'Drop to open this score',
     // 加载
     正在打开音乐厅: 'Opening the concert hall', '第一次打开要下载一些文件，请稍等……': 'The first visit downloads some files…', 加载进度: 'Loading progress', '没有打开，请检查网络后刷新页面。': 'This did not open. Check your connection and reload the page.',
-    下载乐谱: 'Downloading the score', 通读总谱: 'Reading the score', 请乐手过来: 'Calling the players', 排练每个人的动作: 'Rehearsing every movement', '乐手入座，摆好乐器': 'Seating the players', 观众入场: 'Letting the audience in', 安排上场的路线: 'Planning the walk to the stage',
+    下载乐谱: 'Downloading the score', 通读总谱: 'Reading the score', 请乐手过来: 'Calling the players', 排练每个人的动作: 'Rehearsing every movement', '乐手入座，摆好乐器': 'Seating the players', 观众入场: 'Letting the audience in', 安排上场的路线: 'Planning the walk to the stage', 调好灯光: 'Setting the lights',
     // 提示和报错
     '这份乐谱没有下载下来，请检查网络后再试一次。': 'The score did not download. Check your connection and try again.', '这是 PDF，里面只有图像，读不出音符。请换成 MusicXML（.mxl 或 .musicxml）或 MIDI 文件。': 'This is a PDF, which holds only images, not notes. Please use a MusicXML (.mxl or .musicxml) or MIDI file.',
     '认不出这个文件。请用 MusicXML（.mxl 或 .musicxml）或 MIDI 文件。': 'This file was not recognised. Please use a MusicXML (.mxl or .musicxml) or MIDI file.', '这份乐谱里没有音符。': 'There are no notes in this score.', '没有找到。': 'Nothing found.',

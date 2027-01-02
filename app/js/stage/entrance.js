@@ -91,6 +91,7 @@ function track(nav, R, q) {
   const dur = turned + (q.sit ? 1.75 : .15); let tDoor = 0; for (let i = 0; i < n; i++) if (S[i] < 4.2) tDoor = T[i];
   // 指挥鞠躬以后再转身面对乐队
   const t2 = dur + 2.7, n2 = 4, e2 = t2 + n2 * 2 * dt * .86; if (q.s === 'conductor') for (let i = 1, t = t2; i <= n2; i++) for (const c of ['r', 'l']) { const a = -Math.PI * i / n2, p = side(...g, a, c, i === n2 ? .14 : .1); F[c].push({ x: p[0], z: p[1], y, a: a + (i === n2 ? (c === 'l' ? 1 : -1) * .16 : 0), t0: t, t1: t + dt - .03 }); t += dt * .86; }
+  for (const L of [F.l, F.r]) for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (b.t0 < a.t1 && a.t1 > 0) a.t1 = b.t0 = (a.t1 + b.t0) / 2; }      // 同一只脚：上一步落稳了才抬下一步，不然脚会跳一下
   const pos = t => { if (t >= walk) return [...g]; const u = clamp(t, 0, walk); let l = 0, h = n - 1; while (l < h - 1) { const m = (l + h) >> 1; T[m] <= u ? l = m : h = m; } return at(S[l] + (S[l + 1] - S[l]) * (u - T[l]) / Math.max(1e-6, T[l + 1] - T[l])); }, sAt = t => { const u = clamp(t, 0, walk); let l = 0, h = n - 1; while (l < h - 1) { const m = (l + h) >> 1; T[m] <= u ? l = m : h = m; } return S[l] + (S[l + 1] - S[l]) * (u - T[l]) / Math.max(1e-6, T[l + 1] - T[l]); };
   const smp = []; for (let t = 0; t <= walk + .1; t += .1) smp.push(pos(t));
   return { dur, walk, turned, tDoor, len: Z, F, smp, pos, yaw: t => q.s === 'conductor' && t > t2 ? -Math.PI * ease((t - t2) / (e2 - t2)) : t >= walk ? y1 + dl * ease((t - walk) / (turned - walk)) : dir(Math.min(sAt(t), Z - .15)) ?? y1, y1, dl, R };
@@ -102,7 +103,7 @@ function hit(T, t, q, done) {
 /** 某一刻的姿态：null 表示还没进场 */
 const P = { x: 0, y: 0, z: 0, yaw: 0, l: null, r: null };
 export function poseAt(q, t) {
-  if (q.wait) return null; const T = q.T; if (!T) return { in: true, done: true, sit: 1 }; const u = t - q.t0; if (u < 0) return null; if (u >= T.dur && !q.bow || q.bow && t > (q.back ? q.back + 2.95 : q.bow + 2.6)) return { in: true, done: true, sit: 1 };
+  if (q.wait) return null; const T = q.T; if (!T) return { in: true, done: true, sit: 1 }; const u = t - q.t0; if (u < 0) return null; if (u >= T.dur + (q.sit ? 0 : .7) && !q.bow || q.bow && t > (q.back ? q.back + 2.95 : q.bow + 2.6)) return { in: true, done: true, sit: 1 };
   const [x, z] = T.pos(u), o = { in: true, x, z, yaw: T.yaw(u), move: 1 - ease((u - T.walk) / .5), sit: q.sit ? ease((u - T.turned) / 1.6) : 0, mix: ease((u - T.turned + .1) / .9), air: 1 - ease((u - T.turned + .25) / .35), bow: 0 }; for (const c of ['l', 'r']) { const L = T.F[c]; let i = 0; while (i < L.length - 1 && L[i + 1].t0 <= u) i++; const b = L[i], a = L[i - 1]; if (!a || u >= b.t1) o[c] = { x: b.x, y: b.y, z: b.z, a: b.a, p: 0, k: 0, fy: b.y, ty: b.y }; else { const k = clamp((u - b.t0) / (b.t1 - b.t0), 0, 1), e = ease(k) * .75 + k * .25, up = Math.max(0, b.y - a.y); o[c] = { x: a.x + (b.x - a.x) * e, z: a.z + (b.z - a.z) * e, y: a.y + (b.y - a.y) * ease(up ? k * 2 : k * 1.6 - .6) + (.045 + up * .35) * Math.sin(Math.PI * k), a: a.a + wrap(b.a - a.a) * ease(k), k, fy: a.y, ty: b.y, p: (Math.hypot(b.x - a.x, b.z - a.z) > .3 ? 1 : .35) * (k < .5 ? .55 * Math.sin(Math.PI * Math.min(1, k * 2)) : -.25 * Math.sin(Math.PI * (k - .5) * 2)) }; } }
   if (q.bow) { const b = t - q.bow; o.bow = ease(b / .85) * (1 - ease((b - 1.35) / .95)); if (q.back) { o.mix = ease((t - q.back - 1.9) / 1); o.air = 0; } }
   return o;
