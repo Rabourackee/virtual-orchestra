@@ -38,7 +38,9 @@ export class Space {
     const [a, b, c] = this.h; let { z1, z2 } = this; const [gl, gr, tl, tr] = this.D;
     for (let i = 0; i < n; i++) { a[HL + i] = x[i]; z1 += .8 * (y[i] - z1); b[HL + i] = z1; z2 += .62 * (z1 - z2); c[HL + i] = z2; }    // 每次反射，墙面和空气都带走一点高音
     for (let i = 0; i < n; i++) { L[i] += gl * a[HL + i - tl]; R[i] += gr * a[HL + i - tr]; }
-    for (const [l, r, dl, dr, w] of this.P) { const s = w ? c : b, u = HL - dl, v = HL - dr; for (let i = 0; i < n; i++) { L[i] += l * s[u + i]; R[i] += r * s[v + i]; } }
+    const P = this.P; let j = 0; for (; j + 1 < P.length; j += 2) {      // 两次反射一起算，省去反复读写
+      const [l, r, dl, dr, w] = P[j], [l2, r2, dl2, dr2, w2] = P[j + 1], s = w ? c : b, q = w2 ? c : b, u = HL - dl, v = HL - dr, u2 = HL - dl2, v2 = HL - dr2; for (let i = 0; i < n; i++) { L[i] += l * s[u + i] + l2 * q[u2 + i]; R[i] += r * s[v + i] + r2 * q[v2 + i]; } }
+    for (; j < P.length; j++) { const [l, r, dl, dr, w] = P[j]; const s = w ? c : b, u = HL - dl, v = HL - dr; for (let i = 0; i < n; i++) { L[i] += l * s[u + i]; R[i] += r * s[v + i]; } }
     this.z1 = Math.abs(z1) < 1e-25 ? 0 : z1; this.z2 = Math.abs(z2) < 1e-25 ? 0 : z2; for (const h of this.h) h.copyWithin(0, n, n + HL);
   }
 }

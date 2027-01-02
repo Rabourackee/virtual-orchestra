@@ -2,7 +2,7 @@
 // 次序是倒着推出来的：先假设所有人都坐好，看谁不打扰别人就能走出去，这些人最后进；拿掉他们再看下一批。所以里面的座位先坐，外面的后坐，没有人要从坐好的人身上跨过去。
 // 首席在大家坐好以后进，然后是独唱和指挥。每个人的出发时刻往后推到一路上不和任何人相撞为止。
 import { FP } from './layout.js'; import { hall } from './halls.js';
-const C = .1, V0 = 1.15, STEP = .6, INF = 1e9, TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const SIDE = .34, C = .1, V0 = 1.15, STEP = .6, INF = 1e9, TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** 乐器不用搬、只有人走进来的声部；其余的人把乐器拿在手里 */
 export const FIXED = /^(piano|celesta|organ|harpsichord|harp|timpani|bass_drum|snare|triangle|tamtam|glockenspiel|xylophone|tubular_bells|sus_cymbal|tenor_drum|woodblock|castanets|ratchet|cowbell|anvil|crotales|vibraphone|marimba|conductor)$/;
 const STAND = s => /^(solo_|choir_|violin_solo|conductor)/.test(s) || FIXED.test(s) && !/^(piano|celesta|organ|harpsichord|harp)$/.test(s) || /^(cymbals|tambourine|whip|sleigh_bells|maracas)$/.test(s);
@@ -12,7 +12,7 @@ const statues = () => hall().key === 'vienna' ? [-1, 1].flatMap(s => [0, 2, 4, 6
 
 /** 能走的格子：高度、和固定障碍的距离 */
 class Nav {
-  constructor(ground) {
+  constructor(ground, doors) {
     this.x0 = -16.6; this.z0 = -19.5; this.w = 332; this.h = 232; const N = this.N = this.w * this.h, H = this.H = new Float32Array(N).fill(NaN); this.S = new Float32Array(N).fill(9); this.O = null;
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) { const x = this.x0 + (i + .5) * C, z = this.z0 + (j + .5) * C, a = ground.tops(x, z).filter(v => v > -.05 && v < 2.5); if (!a.length) continue; if (a[1] < a[0] + 1.75) continue; H[j * this.w + i] = a[0]; }
     for (const [x, z] of [[0, 0]]) this.each(x, z, .7, (k, a, b) => { if (Math.abs(a) < .56 && Math.abs(b) < .5) H[k] = .206; });
@@ -21,6 +21,15 @@ class Nav {
     // 台阶面太窄、等于一步跨两级的地方不走
     for (let k = w0; k < N - w0; k++) if (H[k] === H[k]) for (const d of [1, this.w, this.w + 1, this.w - 1]) if (Math.abs(H[k + d] - H[k - d]) > .32) { this.S[k] = -1; break; }
     for (let k = 2 * w0; k < N - 2 * w0; k++) if (H[k] === H[k]) for (const d of [1, this.w, this.w + 1, this.w - 1]) if (Math.abs(H[k + 2 * d] - H[k - 2 * d]) > .38) { this.S[k] = -1; break; }
+    this.walls(doors);
+  }
+  /** 舞台两侧的墙：地面在墙里墙外是连着的，只看高低看不出有墙。只有门洞能过，打开的门扇也要让开 */
+  walls(doors) {
+    this.gate = new Uint8Array(this.N);      // 门洞里的格子记着是第几扇门：从哪扇门的过道来，就走哪扇门
+    const seg = (u, v, a, b, c, d) => { const x = c - a, y = d - b, k = clamp(((u - a) * x + (v - b) * y) / (x * x + y * y), 0, 1); return Math.hypot(u - a - k * x, v - b - k * y); };
+    for (const d of doors) { const t = [-d.n[1], d.n[0]], row = doors.map(o => ({ o, u: (o.x - d.x) * t[0] + (o.z - d.z) * t[1], v: (o.x - d.x) * d.n[0] + (o.z - d.z) * d.n[1] })).filter(q => Math.abs(q.v) < .05 && q.o.n[0] * d.n[0] > 0); if (row[0].o !== d) continue;
+      for (let k = 0; k < this.N; k++) { if (this.H[k] !== this.H[k]) continue; const x = this.X(k) - d.x, z = this.Z(k) - d.z, u = x * t[0] + z * t[1], v = -(x * d.n[0] + z * d.n[1]); if (v < -.6 || v > 1.6) continue; let s = Math.abs(v) - SIDE;
+        for (const { o, u: c } of row) { const a = Math.abs(u - c), h = o.w / 2, m = Math.min(SIDE, h - .17); if (a < h) { s = Math.hypot(h - a, v) - m; if (Math.abs(v) < .2) this.gate[k] = doors.indexOf(o) + 1; } if (a < h + 1) s = Math.min(s, seg(a, v, h, 0, h + .03, h) - m); } if (s < this.S[k]) this.S[k] = s < 0 ? -1 : s; } }
   }
   X(k) { return this.x0 + (k % this.w + .5) * C; } Z(k) { return this.z0 + (Math.floor(k / this.w) + .5) * C; }
   at(x, z) { const i = Math.floor((x - this.x0) / C), j = Math.floor((z - this.z0) / C); return i < 1 || j < 1 || i >= this.w - 1 || j >= this.h - 1 ? -1 : j * this.w + i; }
@@ -29,9 +38,9 @@ class Nav {
   disc(A, x, z, r) { this.each(x, z, r + .4, (k, a, b) => { const d = Math.hypot(a, b) - r; if (d < A[k]) A[k] = d; }); }
   height(x, z) { const k = this.at(x, z); return k < 0 ? NaN : this.H[k]; }
   /** 从一扇门走到各处要多远（整数，一格直走 10）。soft：实在过不去时允许从坐着的人旁边挤过去 */
-  flood(x, z, soft) {
-    const D = new Int32Array(this.N).fill(INF), P = new Int32Array(this.N).fill(-1), { S, O, H, w } = this, B = [[]], k0 = this.at(x, z); D[k0] = 0; B[0].push(k0); const NB = [[1, 10], [-1, 10], [w, 10], [-w, 10], [w + 1, 14], [w - 1, 14], [1 - w, 14], [-w - 1, 14]];
-    for (let q = 0; q < B.length; q++) { const L = B[q]; if (!L) continue; for (let n = 0; n < L.length; n++) { const k = L[n]; if (D[k] !== q) continue; for (const [d, c] of NB) { const m = k + d, h = H[m]; if (!(Math.abs(h - H[k]) < .32) || S[m] < 0) continue; const o = O[m]; if (o < 0 && !soft) continue; const e = Math.min(S[m], o), v = q + Math.round(c * (1 + (e < .3 ? (1 - Math.max(0, e) / .3) * 2 : 0) + (o < 0 ? 12 * -o + 3 : 0) + (h !== H[k] ? .3 : 0))); if (v < D[m]) { D[m] = v; P[m] = k; (B[v] ??= []).push(m); } } } B[q] = null; }
+  flood(door, soft) { const [x, z] = door.from, me = door.id;
+    const D = new Int32Array(this.N).fill(INF), P = new Int32Array(this.N).fill(-1), { S, O, H, w, gate } = this, B = [[]], k0 = this.at(x, z); D[k0] = 0; B[0].push(k0); const NB = [[1, 10], [-1, 10], [w, 10], [-w, 10], [w + 1, 14], [w - 1, 14], [1 - w, 14], [-w - 1, 14]];
+    for (let q = 0; q < B.length; q++) { const L = B[q]; if (!L) continue; for (let n = 0; n < L.length; n++) { const k = L[n]; if (D[k] !== q) continue; for (const [d, c] of NB) { const m = k + d, h = H[m]; if (!(Math.abs(h - H[k]) < .32) || S[m] < 0 || gate[m] && gate[m] !== me) continue; const o = O[m]; if (o < 0 && !soft) continue; const e = Math.min(S[m], o), v = q + Math.round(c * (1 + (e < .3 ? (1 - Math.max(0, e) / .3) * 2 : 0) + (o < 0 ? 12 * -o + 3 : 0) + (h !== H[k] ? .3 : 0))); if (v < D[m]) { D[m] = v; P[m] = k; (B[v] ??= []).push(m); } } } B[q] = null; }
     return { D, P };
   }
   /** 直线走过去行不行 */
@@ -40,7 +49,7 @@ class Nav {
 
 /** L：[{s, i, p}]（声部、第几位、座位），指挥也在里面；stands：谱架 [x, z]；ground：没有人的地面 */
 export async function entrance(L, stands, ground, rest = () => { }) {
-  const nav = new Nav(ground), doors = hall().doors, A = L.map(({ s, i, p }, n) => { const f = [Math.sin(p.rot), Math.cos(p.rot)], a = ahead(s); return { n, s, i, p, f, a, G: [p.x + f[0] * a, p.z + f[1] * a], fp: s === 'conductor' ? [] : FP[s] || [], sit: !STAND(s), choir: /^choir/.test(s) }; });
+  const doors = hall().doors.map((d, i) => ({ ...d, id: i + 1 })), nav = new Nav(ground, doors), A = L.map(({ s, i, p }, n) => { const f = [Math.sin(p.rot), Math.cos(p.rot)], a = ahead(s); return { n, s, i, p, f, a, G: [p.x + f[0] * a, p.z + f[1] * a], fp: s === 'conductor' ? [] : FP[s] || [], sit: !STAND(s), choir: /^choir/.test(s) }; });
   for (const [x, z] of [...stands]) nav.disc(nav.S, x, z, .34); for (const [x, z] of statues()) nav.disc(nav.S, x, z, .5); for (const x of [-.45, 0, .45]) nav.disc(nav.S, x, .52, .3);
   for (const q of A) { if (q.sit) nav.disc(nav.S, q.p.x + q.f[0] * (q.s === 'double_bass' ? -.16 : -.04), q.p.z + q.f[1] * (q.s === 'double_bass' ? -.16 : -.04), .38); for (const [d, r] of q.fp) if (d > .29 && q.s !== 'double_bass') nav.disc(nav.S, q.p.x + q.f[0] * (q.s === 'timpani' ? .62 : d), q.p.z + q.f[1] * (q.s === 'timpani' ? .62 : d), q.s === 'timpani' ? .95 : r + .16); }
   const body = q => { const d = q.sit ? .24 : 0; return [q.p.x + q.f[0] * d, q.p.z + q.f[1] * d, q.sit ? .5 : q.choir ? .38 : .43]; };      // 坐好的人连腿和乐器占的地方
@@ -49,10 +58,10 @@ export async function entrance(L, stands, ground, rest = () => { }) {
   const fetch = (q, F) => { let b = null; nav.each(...q.G, .95, (k, a, c) => { const r = Math.hypot(a, c), v = F.D[k]; if (v >= INF || r > .95) return; let w = v + r * 13; if (b && w >= b.w) return; const x = q.G[0] + a, z = q.G[1] + c, cx = q.p.x - q.f[0] * .05, cz = q.p.z - q.f[1] * .05; if (q.sit) { const u = clamp(((cx - x) * -a + (cz - z) * -c) / Math.max(1e-6, r * r), 0, 1); if (Math.hypot(x - a * u - cx, z - c * u - cz) < Math.min(.2, q.a + .02)) return; } for (const [d, rr] of q.fp) { if (d < .29) continue; if (Math.hypot(q.G[0] - q.p.x - q.f[0] * d, q.G[1] - q.p.z - q.f[1] * d) < rr) { const v = a * q.f[0] + c * q.f[1]; if (q.sit ? Math.abs(v) > .6 * r : v > -.5 * r) return; continue; } const ox = q.p.x + q.f[0] * d, oz = q.p.z + q.f[1] * d, u = clamp(((ox - x) * -a + (oz - z) * -c) / Math.max(1e-6, r * r), 0, 1); if (Math.hypot(x - a * u - ox, z - c * u - oz) < rr - .12) return; }
       let y = nav.H[k]; for (let i = 11; i >= 0; i--) { const h = nav.height(q.G[0] + a * i / 12, q.G[1] + c * i / 12); if (!(Math.abs(h - y) < .32)) return; y = h; } b = { w, k }; }); if (!b) return null; const R = [q.G]; for (let k = b.k; k >= 0; k = F.P[k]) R.push([nav.X(k), nav.Z(k)]); return { c: b.w / 100, R: R.reverse() }; };
   const field = () => { nav.O = new Float32Array(nav.N).fill(9); for (const q of left) nav.disc(nav.O, ...body(q)); };
-  const take = async (T, soft) => { const F = new Map(), got = []; for (const q of T) { const o = body(q), sv = []; if (left.has(q) && T.length === 1) { left.delete(q); field(); } q.ways = []; for (const d of use(q)) { if (!F.has(d)) { F.set(d, nav.flood(...d.from, soft)); await rest(.6 * (1 - left.size / A.length)); } const w = fetch(q, F.get(d)); if (w) q.ways.push({ ...w, d, soft }); } if (q.ways.length) got.push(q); } for (const q of got) { left.delete(q); for (const w of q.ways) w.R = tidy(nav, w.R, soft); } return got; };
+  const take = async (T, soft) => { const F = new Map(), got = []; for (const q of T) { const o = body(q), sv = []; if (left.has(q) && T.length === 1) { left.delete(q); field(); } q.ways = []; for (const d of use(q)) { if (!F.has(d)) { F.set(d, nav.flood(d, soft)); await rest(.6 * (1 - left.size / A.length)); } const w = fetch(q, F.get(d)); if (w) q.ways.push({ ...w, d, soft }); } if (q.ways.length) got.push(q); } for (const q of got) { left.delete(q); for (const w of q.ways) w.R = tidy(nav, w.R, soft); } return got; };
   field(); const late = [...A.filter(q => q.s === 'conductor'), ...A.filter(q => /^(solo_|violin_solo|cello_solo)/.test(q.s)), ...A.filter(q => q.s === 'violin1' && q.i === 1)];
   for (const q of late) { if ((await take([q])).length || (await take([q], true)).length) { q.last = 1; out.push([q]); } else { left.delete(q); q.ways = []; } }
-  let sq = 0; while (left.size) { field(); let g = await take([...left]); if (!g.length) { const F = [...left]; let b = null; for (const q of F) { q.ways = []; } const Q = new Map(); for (const q of F) for (const d of use(q)) { if (!Q.has(d)) Q.set(d, nav.flood(...d.from, true)); const w = fetch(q, Q.get(d)); if (w) { q.ways.push({ ...w, d, soft: true }); if (!b || w.c < b.c) b = { c: w.c, q }; } } if (!b) { for (const q of left) q.ways = []; break; } left.delete(b.q); for (const w of b.q.ways) w.R = tidy(nav, w.R, true); g = [b.q]; sq++; } g.sort((a, b) => Math.min(...a.ways.map(w => w.c)) - Math.min(...b.ways.map(w => w.c))); out.push(g); }
+  let sq = 0; while (left.size) { field(); let g = await take([...left]); if (!g.length) { const F = [...left]; let b = null; for (const q of F) { q.ways = []; } const Q = new Map(); for (const q of F) for (const d of use(q)) { if (!Q.has(d)) Q.set(d, nav.flood(d, true)); const w = fetch(q, Q.get(d)); if (w) { q.ways.push({ ...w, d, soft: true }); if (!b || w.c < b.c) b = { c: w.c, q }; } } if (!b) { for (const q of left) q.ways = []; break; } left.delete(b.q); for (const w of b.q.ways) w.R = tidy(nav, w.R, true); g = [b.q]; sq++; } g.sort((a, b) => Math.min(...a.ways.map(w => w.c)) - Math.min(...b.ways.map(w => w.c))); out.push(g); }
   // —— 排时间 ——
   const order = out.flat().reverse(), done = [], qd = new Map(doors.map(d => [d, .9])), sy = Math.sign; let tAll = 0, tCm = 0, tCond = 0;
   for (const q of order) {

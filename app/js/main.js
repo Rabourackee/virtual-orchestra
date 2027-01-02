@@ -46,7 +46,7 @@ async function enter() {
 }
 /** 一帧：入场的时刻跟着声卡的时钟走，和掌声、脚步声对齐 */
 function entering(dt) {
-  const N = ENT, M = N.plan.M, c = clock(); if (c !== null) { if (N.ck !== 'a') { N.ck = 'a'; N.c0 = c - N.te; } N.te = c - N.c0; if (N.snd !== N.c0) { N.snd = N.c0; E.welcome({ segs: S.greet, steps: steps(N.plan), len: M.end + 2 }, N.c0); } } else { N.ck = null; N.te += dt; } if (N.te >= M.end) { done(clock() !== null); return 0; }
+  const N = ENT, M = N.plan.M, c = clock(); if (c !== null) { if (N.ck !== E.ctx) { N.ck = E.ctx; N.c0 = c - N.te; } N.te = c - N.c0; if (N.snd !== N.c0) { N.snd = N.c0; E.welcome({ segs: S.greet, steps: steps(N.plan), len: M.end + 2 }, N.c0); } } else { N.ck = null; N.te += dt; } if (N.te >= M.end) { done(clock() !== null); return 0; }
   const k = N.plan.A.filter(q => q.s !== 'conductor' && N.te >= q.t1).length; if (k !== N.n) { N.n = k; $('#bn').textContent = k < N.tot ? `乐手入场，${N.tot} 位里到了 ${k} 位` : `${N.tot} 位乐手都到了，请指挥上场`; document.querySelectorAll('#bl .fam').forEach(d => { const Q = N.plan.A.filter(q => FAMOF(q.s) === d.dataset.f), h = Q.filter(q => N.te >= q.t1).length; d.querySelector('i').textContent = h < Q.length ? `${h}/${Q.length}` : '到齐'; d.classList.toggle('here', h === Q.length); }); }
   if ($('#auto').checked && !foot.on) { const i = shotAt(N.L, N.te), s = N.L[i]; fly = null; aim(N.L, i, N.te, S.cam, ctl.target); if (s.w) { const q = s.w, u = Math.max(0, N.te - q.t0), [x, z] = q.T.pos(u), g = V(x, 1.15, z); if (N.cut !== i) N.look.copy(g); N.look.lerp(g, 1 - Math.exp(-dt * 3)); S.cam.lookAt(N.look); ctl.target.copy(N.look); } fit(S.cam); if (N.cut !== i) { N.cut = i; S.lod(); } } else if (foot.on) foot.step(dt); else ctl.update();
   return N.te - M.end;
